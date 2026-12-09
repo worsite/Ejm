@@ -41,8 +41,8 @@ section{padding:72px 0}
 header.top{position:sticky;top:0;z-index:50;background:rgba(251,246,239,.92);backdrop-filter:blur(8px);border-bottom:1px solid #eadfd2}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--plum2);font:600 1.05rem var(--serif)}
-.brand .mark{width:54px;height:54px;display:grid;place-items:center}
-.brand .mark img{width:54px;height:54px;object-fit:contain}
+.brand .mark{width:60px;height:55px;display:grid;place-items:center}
+.brand .mark img{width:60px;height:55px;object-fit:contain}
 nav.links{display:none;gap:22px}
 nav.links a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.95rem;padding:10px 4px}
 nav.links a:hover{color:var(--rose)}
@@ -185,8 +185,7 @@ footer{padding:26px 0 90px;text-align:center;font-size:.88rem;color:var(--muted)
         <img id="logoImg" src="logo.png" onerror="this.onerror=null;this.src='logo.svg'" alt="" hidden>
         <svg id="logoFallback" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#4A3550"/><circle cx="24" cy="24" r="19" fill="none" stroke="#C8A15A" stroke-width="1"/><text x="24" y="30" text-anchor="middle" font-family="Lora,Georgia,serif" font-size="17" fill="#F7E7B8">GL</text></svg>
       </span>
-      <span>León Terapia TRG</span>
-    </a>
+      </a>
     <nav class="links" aria-label="Principal">
       <a href="#camino">Cómo te acompaño</a>
       <a href="#cartas">Cartas</a>
@@ -250,12 +249,14 @@ footer{padding:26px 0 90px;text-align:center;font-size:.88rem;color:var(--muted)
     <div class="rv">
       <span class="eyebrow">Sobre mí</span>
       <h2>Hola, soy Guillermo León</h2>
-      <p class="lead">Psicólogo. Creo que nadie debería atravesar lo difícil a solas, y que sentirse comprendido es el primer alivio.</p>
+      <p class="lead">Psicólogo de León Terapia TRG, Escuela IBFT. Creo que nadie debería atravesar lo difícil a solas, y que sentirse comprendido es el primer alivio.</p>
       <ul class="values">
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span><strong>Sin juicios.</strong> Puedes contar las cosas como son, incluso las que te cuestan decir en voz alta.</span></li>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span><strong>A tu ritmo.</strong> Tú decides cuánto contar y cuándo.</span></li>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span><strong>Con calma y herramientas.</strong> Entender lo que pasa y salir con pasos concretos para tu día a día.</span></li>
       </ul>
+      <h3 style="margin-top:8px">Temas en los que te acompaño</h3>
+      <ul class="values" style="margin-top:12px"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span>Ansiedad, miedo y estrés</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span>Traumas y experiencias emocionales</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span>Bloqueos y patrones repetitivos</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span>Autoestima y confianza</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span>Equilibrio emocional</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span>Reprocesamiento de experiencias y nuevas formas de afrontar la vida</span></li></ul>
       <a class="btn btn-soft" href="https://www.instagram.com/leon.terapia.trg" target="_blank" rel="noopener">Conocer más en Instagram</a>
     </div>
   </div>
@@ -285,10 +286,10 @@ footer{padding:26px 0 90px;text-align:center;font-size:.88rem;color:var(--muted)
   <div class="wrap">
     <span class="eyebrow">Da el primer paso</span>
     <h2>Escríbele cuando estés listo/a</h2>
-    <p class="lead" style="margin-inline:auto">Un mensaje basta para comenzar. Sin compromiso: es solo una conversación para conocernos.</p>
+    <p class="lead" style="margin-inline:auto">WhatsApp +57 315 0441967. Un mensaje basta para comenzar. Sin compromiso: es solo una conversación para conocernos.</p>
     <div class="cta-row" style="justify-content:center">
-      <a class="btn btn-rose" href="https://www.instagram.com/leon.terapia.trg" target="_blank" rel="noopener">Escribir por Instagram</a>
-      <a class="btn btn-soft" id="waBtn" href="#" hidden target="_blank" rel="noopener">Escribir por WhatsApp</a>
+      <a class="btn btn-rose" id="waBtn" href="#" hidden target="_blank" rel="noopener">Escribir por WhatsApp</a>
+      <a class="btn btn-soft" href="https://www.instagram.com/leon.terapia.trg" target="_blank" rel="noopener">Instagram</a>
     </div>
     <p class="care"><strong>Si estás en una crisis o sientes que podrías hacerte daño,</strong> no esperes a una cita: llama al <strong>123</strong> (línea de emergencias en Colombia) o acude a urgencias, y busca a alguien de confianza que te acompañe.</p>
   </div>
@@ -308,7 +309,7 @@ footer{padding:26px 0 90px;text-align:center;font-size:.88rem;color:var(--muted)
 
 <script>
 /* ===== CONFIGURACIÓN (editar aquí) ===== */
-var WHATSAPP = "";   // Ej: "573001234567" (código país + número). Vacío = el botón no se muestra.
+var WHATSAPP = "573150441967";   // código país + número. Vacío = el botón no se muestra.
 var TITULOS = [      // Agregar títulos reales: {cuando:"2018", titulo:"Psicólogo", lugar:"Universidad X", detalle:"..."}
 ];
 var HORARIO = { // 0=Dom ... 6=Sáb ; [apertura, cierre] en horas
@@ -364,14 +365,14 @@ var ICONOS = {
  llave:'<circle cx="34" cy="36" r="16"/><path d="M46 48l36 36M68 70l8-8M60 62l8-8"/>'
 };
 var CARTAS = [
- {n:"Depresión",i:"luna",t:"Te sientes agobiado/a y sin fuerzas. Sientes que nada tiene salida, que ya nada te llena y hasta lo más simple pesa el doble. Quizá escondes cómo estás para no preocupar a nadie.",h:"Lo que sientes es real y merece atención. Con acompañamiento sí hay camino."},
- {n:"Ansiedad",i:"estrella",t:"Tu mente corre sin freno. Te adelantas a lo peor, el pecho se aprieta, duermes mal y te cuesta soltar el control. Estás cansado/a de estar siempre en alerta.",h:"Se puede aprender a calmar el cuerpo y a pensar con más claridad."},
- {n:"Estrés y agotamiento",i:"sol",t:"Das todo en el trabajo o en casa, pero ya no te queda nada para ti. Vas en piloto automático, irritable, sin descanso real y con la sensación de no llegar a todo.",h:"Descansar no es rendirse. Es volver a ti."},
- {n:"Duelo",i:"vela",t:"Perdiste a alguien o algo importante y el mundo siguió como si nada. Hay días de nostalgia, de rabia o de vacío, y sientes que nadie entiende cuánto duele.",h:"Tu dolor muestra cuánto amaste. No tienes que atravesarlo solo/a."},
- {n:"Autoestima",i:"ojo",t:"Te comparas, te exiges de más y esa voz interna te habla con dureza. Te cuesta creer que vales tanto como los demás y dudas de lo que mereces.",h:"Aprender a tratarte con la amabilidad que das a otros es posible."},
- {n:"Relaciones",i:"mano",t:"Duele sentirte lejos de tu pareja, tu familia o tus amigos. Callas por miedo al conflicto, o explotas y luego te pesa. Quieres cercanía pero no sabes cómo llegar.",h:"Aprender a comunicarte y a poner límites cambia los vínculos."},
- {n:"Soledad",i:"hoja",t:"Estás rodeado/a de gente y aun así te sientes solo/a. Extrañas que alguien te mire de verdad, te escuche sin juzgar y te pregunte cómo estás.",h:"Aquí hay alguien dispuesto a escucharte con atención."},
- {n:"Momentos de cambio",i:"llave",t:"Una decisión, una mudanza, un nuevo trabajo o una etapa que cierra. Sientes miedo y confusión, y no sabes bien qué quieres ni por dónde empezar.",h:"Ordenar lo que sientes ayuda a elegir con más paz."}
+ {n:"Ansiedad y miedo",i:"estrella",t:"Tu mente corre sin freno. Te adelantas a lo peor, el pecho se aprieta, duermes mal y el miedo decide por ti. Estás cansado/a de vivir en alerta.",h:"Se puede aprender a calmar el cuerpo y a pensar con más claridad."},
+ {n:"Estrés",i:"sol",t:"Das todo en el trabajo o en casa, pero ya no te queda nada para ti. Vas en piloto automático, irritable, sin descanso real y con la sensación de no llegar a todo.",h:"Descansar no es rendirse. Es volver a ti."},
+ {n:"Traumas",i:"vela",t:"Hay algo que viviste y que tu cuerpo todavía recuerda. Quizá no hablas de eso, pero reaparece en sustos, imágenes o emociones que no logras explicar.",h:"Lo que te pasó no te define. Puede procesarse con cuidado y a tu ritmo."},
+ {n:"Bloqueos y patrones",i:"llave",t:"Sientes que repites la misma historia: las mismas discusiones, las mismas decisiones, el mismo punto donde te detienes. Sabes que quieres cambiar, pero algo te frena.",h:"Entender el patrón es el primer paso para soltarlo."},
+ {n:"Autoestima",i:"ojo",t:"Te comparas, te exiges de más y esa voz interna te habla con dureza. Te cuesta confiar en ti y creer que vales tanto como los demás.",h:"Aprender a tratarte con la amabilidad que das a otros es posible."},
+ {n:"Equilibrio emocional",i:"hoja",t:"Un día estás bien y al siguiente todo te desborda. Sientes que tus emociones te manejan y quisieras volver a sentir calma y estabilidad.",h:"Con herramientas, las emociones dejan de mandar y vuelven a acompañarte."},
+ {n:"Nuevas formas de vivir",i:"mano",t:"Ya probaste pensar distinto, pero lo vivido pesa. Necesitas mirar tu historia con otros ojos para dejar de reaccionar igual y empezar a afrontar la vida de otra manera.",h:"Reprocesar lo vivido abre espacio para nuevos caminos."},
+ {n:"Depresión",i:"luna",t:"Te sientes agobiado/a y sin fuerzas. Sientes que nada tiene salida, que ya nada te llena y hasta lo más simple pesa el doble. Quizá escondes cómo estás para no preocupar a nadie.",h:"Lo que sientes es real y merece atención. Con acompañamiento sí hay camino."}
 ];
 var deck=document.getElementById('deck'), RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 CARTAS.forEach(function(c,idx){
