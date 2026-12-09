@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>León Terapia TRG · Guillermo León, psicólogo</title>
+<meta name="description" content="Presentación de Guillermo León, psicólogo. Un espacio cálido, sin juicios, para hablar de lo que sientes y encontrar calma con acompañamiento.">
+<meta name="theme-color" content="#FBF6EF">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF6EF; --bg2:#F3EADF; --card:#FFFFFF;
+  --ink:#2B2430; --muted:#5E5566;
+  --plum:#1B2A4A; --plum2:#111B33;
+  --rose:#9A6F0E; --rose-soft:#F3E6C4;
+  --sage:#6F8F7A; --sage-soft:#DDE8E0;
+  --gold:#D4A62A;
+  --r:22px; --shadow:0 10px 30px rgba(74,53,80,.12);
+  --serif:'Lora',Georgia,'Times New Roman',serif;
+  --sans:'Raleway',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.2;margin:0 0 .5em;color:var(--plum2)}
+h1{font-size:clamp(2.1rem,6.5vw,3.6rem)}
+h2{font-size:clamp(1.7rem,4.5vw,2.5rem)}
+h3{font-size:1.25rem}
+p{margin:0 0 1em}
+a{color:var(--rose)}
+:focus-visible{outline:3px solid var(--plum);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+section{padding:72px 0}
+.eyebrow{font:600 .8rem/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--rose);margin-bottom:14px;display:block}
+.lead{font-size:1.15rem;color:var(--muted);max-width:60ch}
+.center{text-align:center}.center .lead{margin-inline:auto}
+
+/* Header */
+header.top{position:sticky;top:0;z-index:50;background:rgba(251,246,239,.92);backdrop-filter:blur(8px);border-bottom:1px solid #eadfd2}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--plum2);font:600 1.05rem var(--serif)}
+.brand .mark{width:54px;height:54px;display:grid;place-items:center}
+.brand .mark img{width:54px;height:54px;object-fit:contain}
+nav.links{display:none;gap:22px}
+nav.links a{color:var(--ink);text-decoration:none;font-weight:600;font-size:.95rem;padding:10px 4px}
+nav.links a:hover{color:var(--rose)}
+@media(min-width:860px){nav.links{display:flex}}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 26px;border-radius:999px;border:2px solid transparent;font:700 1rem var(--sans);text-decoration:none;cursor:pointer;transition:transform .2s,background .2s,box-shadow .2s}
+.btn-primary{background:var(--plum);color:#fff}
+.btn-primary:hover{background:var(--plum2);transform:translateY(-2px);box-shadow:var(--shadow)}
+.btn-soft{background:transparent;color:var(--plum);border-color:var(--plum)}
+.btn-soft:hover{background:var(--plum);color:#fff}
+.btn-rose{background:var(--rose);color:#fff}
+.btn-rose:hover{background:#7a590b;transform:translateY(-2px)}
+.btn-sm{min-height:44px;padding:8px 18px;font-size:.92rem}
+
+/* Hero */
+.hero{padding:56px 0 72px;background:
+  radial-gradient(circle at 85% 10%,var(--rose-soft) 0,transparent 45%),
+  radial-gradient(circle at 5% 90%,var(--sage-soft) 0,transparent 45%),var(--bg)}
+.hero-grid{display:grid;gap:36px;align-items:center}
+@media(min-width:900px){.hero-grid{grid-template-columns:1.2fr .8fr}}
+.hero h1 em{color:var(--rose);font-style:italic}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.hero-card{background:var(--card);border-radius:var(--r);padding:28px;box-shadow:var(--shadow);position:relative}
+.hero-card::before{content:"";position:absolute;inset:10px;border:1px solid var(--gold);border-radius:calc(var(--r) - 8px);opacity:.5;pointer-events:none}
+.hero-card q{font:italic 1.3rem/1.5 var(--serif);color:var(--plum);display:block;quotes:"“" "”"}
+.hero-card small{display:block;margin-top:14px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--sage-soft);color:#2f5240;border-radius:999px;padding:6px 14px;font-weight:600;font-size:.88rem;margin-bottom:18px}
+.dot{width:9px;height:9px;border-radius:50%;background:#2f7a52}
+.pill.closed{background:#EFE4DC;color:#6b4a3d}.pill.closed .dot{background:#a77a66}
+
+/* S-P-S */
+.sps{background:var(--bg2)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:28px 0}
+.chip{min-height:46px;padding:10px 20px;border-radius:999px;border:2px solid var(--plum);background:transparent;color:var(--plum);font:600 .98rem var(--sans);cursor:pointer;transition:.2s}
+.chip:hover{background:#fff}
+.chip[aria-pressed="true"]{background:var(--plum);color:#fff}
+.sps-panel{display:grid;gap:16px}
+@media(min-width:860px){.sps-panel{grid-template-columns:repeat(3,1fr)}}
+.step{background:var(--card);border-radius:var(--r);padding:26px;box-shadow:var(--shadow);border-top:5px solid var(--c)}
+.step .tag{font:700 .78rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--c);display:block;margin-bottom:10px}
+.step p{margin:0}
+.s1{--c:#6a5a8a}.s2{--c:var(--rose)}.s3{--c:#3f7a58}
+.sps-panel.fade .step{animation:rise .5s both}
+.sps-panel.fade .step:nth-child(2){animation-delay:.12s}.sps-panel.fade .step:nth-child(3){animation-delay:.24s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.sps-after{text-align:center;margin-top:28px}
+
+/* Tarot */
+.tarot-sec{background:linear-gradient(180deg,var(--bg),var(--bg2))}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px;margin-top:36px;perspective:1200px}
+.tarot{all:unset;box-sizing:border-box;display:block;cursor:pointer;height:340px;position:relative;border-radius:var(--r)}
+.tarot:focus-visible{outline:3px solid var(--plum);outline-offset:4px}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.tarot[aria-pressed="true"] .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:var(--r);backface-visibility:hidden;-webkit-backface-visibility:hidden;padding:20px;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.cover{background:radial-gradient(circle at 50% 30%,#2a3d66,var(--plum2));color:#F7E7B8;align-items:center;justify-content:space-between;text-align:center;border:1px solid var(--gold)}
+.cover::after{content:"";position:absolute;inset:9px;border:1px solid rgba(212,166,42,.55);border-radius:calc(var(--r) - 8px);pointer-events:none}
+.cover .num{font:600 .8rem var(--sans);letter-spacing:.3em;color:var(--gold)}
+.cover svg{width:92px;height:92px;stroke:var(--gold);fill:none;stroke-width:1.4}
+.cover .name{font:500 1.5rem var(--serif);color:#fff}
+.cover .hint{font-size:.78rem;letter-spacing:.08em;color:#d9c9a3}
+.reveal{background:#FFFDF9;transform:rotateY(180deg);border:1px solid var(--gold);color:var(--ink);justify-content:flex-start;overflow:auto}
+.reveal h3{font-size:1.15rem;color:var(--rose);margin-bottom:.4em}
+.reveal p{font-size:.95rem;line-height:1.55;margin:0 0 .7em}
+.reveal .hope{margin-top:auto;font:italic 500 .95rem/1.45 var(--serif);color:#2f5c43;border-top:1px dashed var(--gold);padding-top:10px;margin-bottom:0}
+.tarot[aria-pressed="true"] .cover{visibility:hidden}.tarot[aria-pressed="false"] .reveal{visibility:hidden}
+.tarot .inner{transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.deck-note{text-align:center;color:var(--muted);font-size:.95rem;margin-top:28px}
+
+/* Perfil */
+.perfil-grid{display:grid;gap:36px;align-items:start}
+@media(min-width:900px){.perfil-grid{grid-template-columns:.9fr 1.1fr}}
+.portrait{aspect-ratio:4/5;border-radius:200px 200px var(--r) var(--r);background:linear-gradient(160deg,var(--rose-soft),var(--sage-soft));display:grid;place-items:center;overflow:hidden;box-shadow:var(--shadow);max-width:380px;margin-inline:auto;width:100%}
+.portrait img{width:100%;height:100%;object-fit:cover}
+.portrait .ph{font:500 4rem var(--serif);color:var(--plum);opacity:.8;text-align:center}
+.portrait .ph small{display:block;font:500 .9rem var(--sans);opacity:.8}
+.values{display:grid;gap:12px;margin:22px 0;padding:0;list-style:none}
+.values li{display:flex;gap:12px;align-items:flex-start}
+.values svg{flex:none;width:24px;height:24px;stroke:var(--sage);fill:none;stroke-width:2;margin-top:3px}
+
+/* Trayectoria */
+.tray{background:var(--bg2)}
+.timeline{list-style:none;margin:36px auto 0;padding:0 0 0 26px;max-width:720px;border-left:2px solid var(--gold)}
+.timeline li{position:relative;background:var(--card);border-radius:var(--r);padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow)}
+.timeline li::before{content:"";position:absolute;left:-36px;top:26px;width:18px;height:18px;border-radius:50%;background:var(--bg2);border:4px solid var(--rose)}
+.timeline .when{font:700 .8rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--rose)}
+.timeline h3{margin:.2em 0 .2em;font-size:1.15rem}
+.timeline p{margin:0;color:var(--muted);font-size:.97rem}
+.timeline li.pending{background:transparent;box-shadow:none;border:2px dashed #cdbfae}
+.timeline li.pending::before{border-color:#cdbfae}
+
+/* Horarios */
+.hours{display:grid;gap:28px;align-items:start}
+@media(min-width:860px){.hours{grid-template-columns:1fr 1fr}}
+.table{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;justify-content:space-between;gap:12px;padding:14px 22px;border-bottom:1px solid #f0e7dc}
+.row:last-child{border:0}
+.row .t{font-weight:600}
+.row.today{background:var(--sage-soft)}
+.row.off{color:#8a8091}
+.row .badge{font-size:.72rem;background:var(--plum);color:#fff;border-radius:99px;padding:2px 10px;margin-left:8px;vertical-align:middle}
+
+/* Contacto */
+.contact{background:var(--plum2);color:#f1e9f3;text-align:center}
+.contact h2{color:#fff}.contact .lead{color:#d9cade}.contact .eyebrow{color:var(--gold)}
+.contact .btn-soft{border-color:#f1e9f3;color:#f1e9f3}.contact .btn-soft:hover{background:#f1e9f3;color:var(--plum2)}
+.contact .btn-rose{background:#f1e9f3;color:var(--plum2)}.contact .btn-rose:hover{background:#fff}
+.care{max-width:60ch;margin:34px auto 0;padding:18px 22px;border:1px solid rgba(255,255,255,.25);border-radius:var(--r);font-size:.95rem;color:#e6d9ea}
+footer{padding:26px 0 90px;text-align:center;font-size:.88rem;color:var(--muted)}
+
+/* Barra móvil */
+.dock{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;gap:10px}
+.dock .btn{flex:1;box-shadow:var(--shadow)}
+@media(min-width:860px){.dock{display:none}footer{padding-bottom:26px}}
+
+/* Reveal on scroll */
+.rv{opacity:0;transform:translateY(16px);transition:opacity .7s,transform .7s}
+.rv.in{opacity:1;transform:none}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .rv{opacity:1;transform:none}
+  .inner{transform:none!important}
+  .tarot[aria-pressed="true"] .cover{display:none}
+  .tarot[aria-pressed="false"] .reveal{display:none}
+  .reveal{transform:none}
+}
+</style>
+</head>
+<body>
+
+<a href="#contenido" class="sr" style="position:absolute;left:-999px" onfocus="this.style.left='12px';this.style.top='12px';this.style.background='#fff';this.style.padding='8px'" onblur="this.style.left='-999px'">Saltar al contenido</a>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#inicio" aria-label="Guillermo León, psicólogo. Ir al inicio">
+      <span class="mark" id="mark">
+        <img id="logoImg" src="logo.png" onerror="this.onerror=null;this.src='logo.svg'" alt="" hidden>
+        <svg id="logoFallback" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#4A3550"/><circle cx="24" cy="24" r="19" fill="none" stroke="#C8A15A" stroke-width="1"/><text x="24" y="30" text-anchor="middle" font-family="Lora,Georgia,serif" font-size="17" fill="#F7E7B8">GL</text></svg>
+      </span>
+      <span>León Terapia TRG</span>
+    </a>
+    <nav class="links" aria-label="Principal">
+      <a href="#camino">Cómo te acompaño</a>
+      <a href="#cartas">Cartas</a>
+      <a href="#perfil">Sobre mí</a>
+      <a href="#trayectoria">Trayectoria</a>
+      <a href="#horarios">Horarios</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="#contacto">Agendar</a>
+  </div>
+</header>
+
+<main id="contenido">
+
+<section class="hero" id="inicio">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill" id="statusPill" role="status"><span class="dot" aria-hidden="true"></span><span id="statusText">Consultando horario…</span></span>
+      <h1>Lo que sientes <em>no tiene que esconderse.</em></h1>
+      <p class="lead">Aquí no hay prisa ni juicios. Solo un espacio tranquilo donde puedes decir lo que te pesa, entenderlo y empezar a encontrar calma, a tu ritmo y con compañía.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#camino">Empezar por lo que siento</a>
+        <a class="btn btn-soft" href="#cartas">Descubrir las cartas</a>
+      </div>
+    </div>
+    <aside class="hero-card" aria-label="Mensaje de bienvenida">
+      <q>Pedir ayuda no es debilidad. Es la primera decisión valiente para cuidarte.</q>
+      <small>— Bienvenido/a. Respira. Ya diste el primer paso al llegar hasta aquí.</small>
+    </aside>
+  </div>
+</section>
+
+<section class="sps" id="camino">
+  <div class="wrap center">
+    <span class="eyebrow">Situación · Problema · Solución</span>
+    <h2>¿Cuál se parece más a tu momento?</h2>
+    <p class="lead">Elige una. No hay respuestas correctas: solo la que hoy se siente más cercana.</p>
+    <div class="chips" role="group" aria-label="Elige una situación" id="chips"></div>
+    <div class="sps-panel" id="spsPanel" aria-live="polite"></div>
+    <div class="sps-after">
+      <a class="btn btn-rose" href="#contacto">Quiero hablarlo con Guillermo</a>
+    </div>
+  </div>
+</section>
+
+<section class="tarot-sec" id="cartas">
+  <div class="wrap center">
+    <span class="eyebrow">Las cartas del sentir</span>
+    <h2>Voltea la que te llame la atención</h2>
+    <p class="lead">No predicen el futuro: te ponen palabras a lo que quizá ya sientes. Toca una carta para darle la vuelta.</p>
+    <div class="deck" id="deck"></div>
+    <p class="deck-note">Estas cartas son una invitación a reconocerte, no un diagnóstico. Si algo te resonó, vale la pena hablarlo.</p>
+  </div>
+</section>
+
+<section id="perfil">
+  <div class="wrap perfil-grid">
+    <div class="portrait rv">
+      <img id="fotoImg" src="guillermo.jpg" alt="Guillermo León, psicólogo" hidden>
+      <div class="ph" id="fotoFallback" aria-hidden="true">GL<small>Foto de Guillermo</small></div>
+    </div>
+    <div class="rv">
+      <span class="eyebrow">Sobre mí</span>
+      <h2>Hola, soy Guillermo León</h2>
+      <p class="lead">Psicólogo. Creo que nadie debería atravesar lo difícil a solas, y que sentirse comprendido es el primer alivio.</p>
+      <ul class="values">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span><strong>Sin juicios.</strong> Puedes contar las cosas como son, incluso las que te cuestan decir en voz alta.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span><strong>A tu ritmo.</strong> Tú decides cuánto contar y cuándo.</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span><strong>Con calma y herramientas.</strong> Entender lo que pasa y salir con pasos concretos para tu día a día.</span></li>
+      </ul>
+      <a class="btn btn-soft" href="https://www.instagram.com/leon.terapia.trg" target="_blank" rel="noopener">Conocer más en Instagram</a>
+    </div>
+  </div>
+</section>
+
+<section class="tray" id="trayectoria">
+  <div class="wrap center">
+    <span class="eyebrow">Formación y trayectoria</span>
+    <h2>Un camino de estudio y experiencia</h2>
+    <p class="lead">Acompañar es una responsabilidad. Aquí puedes ver la formación y el recorrido que respaldan cada sesión.</p>
+    <ol class="timeline" id="timeline" style="text-align:left"></ol>
+  </div>
+</section>
+
+<section id="horarios">
+  <div class="wrap hours">
+    <div class="rv">
+      <span class="eyebrow">Horarios de atención</span>
+      <h2>Hay un espacio esperándote</h2>
+      <p class="lead">Escríbele y acuerden el día y la hora que mejor se adapten a ti. Los horarios corresponden a hora de Colombia.</p>
+    </div>
+    <div class="table rv" id="hoursTable" role="table" aria-label="Horarios de atención"></div>
+  </div>
+</section>
+
+<section class="contact" id="contacto">
+  <div class="wrap">
+    <span class="eyebrow">Da el primer paso</span>
+    <h2>Escríbele cuando estés listo/a</h2>
+    <p class="lead" style="margin-inline:auto">Un mensaje basta para comenzar. Sin compromiso: es solo una conversación para conocernos.</p>
+    <div class="cta-row" style="justify-content:center">
+      <a class="btn btn-rose" href="https://www.instagram.com/leon.terapia.trg" target="_blank" rel="noopener">Escribir por Instagram</a>
+      <a class="btn btn-soft" id="waBtn" href="#" hidden target="_blank" rel="noopener">Escribir por WhatsApp</a>
+    </div>
+    <p class="care"><strong>Si estás en una crisis o sientes que podrías hacerte daño,</strong> no esperes a una cita: llama al <strong>123</strong> (línea de emergencias en Colombia) o acude a urgencias, y busca a alguien de confianza que te acompañe.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© <span id="yr"></span> Guillermo León · Psicólogo. Este sitio es informativo y no reemplaza una consulta profesional.</p>
+  </div>
+</footer>
+
+<div class="dock" aria-label="Acciones rápidas">
+  <a class="btn btn-primary" href="#contacto">Agendar</a>
+  <a class="btn btn-soft" style="background:#FBF6EF" href="#cartas">Cartas</a>
+</div>
+
+<script>
+/* ===== CONFIGURACIÓN (editar aquí) ===== */
+var WHATSAPP = "";   // Ej: "573001234567" (código país + número). Vacío = el botón no se muestra.
+var TITULOS = [      // Agregar títulos reales: {cuando:"2018", titulo:"Psicólogo", lugar:"Universidad X", detalle:"..."}
+];
+var HORARIO = { // 0=Dom ... 6=Sáb ; [apertura, cierre] en horas
+  1:[14,21], 2:[14,21], 3:[14,21], 4:null, 5:[14,21], 6:[11,15], 0:null
+};
+var DIAS = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+
+/* ===== Situación - Problema - Solución ===== */
+var CASOS = [
+ {k:"Cansancio y agobio",
+  s:"Amaneces y el cuerpo pesa. Cumples con todo, sonríes cuando toca, pero por dentro vas sin fuerzas y sin ganas.",
+  p:"Creer que tienes que poder solo/a, y que sentirte así es una falla tuya. Esa carga extra es lo que más agota.",
+  r:"Un espacio para soltar el peso, entender de dónde viene y recuperar energía con pasos pequeños y posibles."},
+ {k:"Mente que no para",
+  s:"Es de noche y tu cabeza repasa mil escenas. El corazón se acelera y el “¿y si…?” no te deja descansar.",
+  p:"Intentar callar la preocupación a la fuerza. Entre más la empujas, más fuerte vuelve.",
+  r:"Aprender a mirar esos pensamientos con calma y a tener herramientas para bajarles el volumen."},
+ {k:"Una pérdida o un cambio",
+  s:"Algo terminó: una persona, una relación, una etapa. Todo se siente distinto y no sabes cómo seguir.",
+  p:"Pensar que ya deberías estar bien. El duelo no tiene reloj, y apurarlo solo lo vuelve más solitario.",
+  r:"Acompañamiento para honrar lo que se fue, permitirte sentir y reconstruir tu rumbo sin presiones."},
+ {k:"Relaciones que duelen",
+  s:"Discutes siempre por lo mismo, te cuesta poner límites o sientes que nadie te entiende de verdad.",
+  p:"Repetir patrones que conoces aunque lastimen, porque cambiarlos da miedo.",
+  r:"Entender tus patrones, aprender a comunicarte con claridad y a cuidarte sin dejar de querer."}
+];
+var chipsEl=document.getElementById('chips'), panel=document.getElementById('spsPanel');
+function showCaso(i){
+  var c=CASOS[i];
+  panel.className='sps-panel';
+  panel.innerHTML=
+   '<article class="step s1"><span class="tag">Situación</span><p>'+c.s+'</p></article>'+
+   '<article class="step s2"><span class="tag">Problema</span><p>'+c.p+'</p></article>'+
+   '<article class="step s3"><span class="tag">Solución</span><p>'+c.r+'</p></article>';
+  void panel.offsetWidth; panel.className='sps-panel fade';
+  [].forEach.call(chipsEl.children,function(b,j){b.setAttribute('aria-pressed',j===i)});
+}
+CASOS.forEach(function(c,i){
+  var b=document.createElement('button');b.className='chip';b.type='button';b.textContent=c.k;
+  b.setAttribute('aria-pressed','false');b.addEventListener('click',function(){showCaso(i)});chipsEl.appendChild(b);
+});
+showCaso(0);
+
+/* ===== Cartas ===== */
+var ICONOS = {
+ luna:'<path d="M60 18a34 34 0 1 0 22 60A28 28 0 0 1 60 18z"/><circle cx="82" cy="30" r="2"/><circle cx="90" cy="46" r="1.5"/>',
+ sol:'<circle cx="50" cy="50" r="16"/><path d="M50 14v10M50 76v10M14 50h10M76 50h10M25 25l7 7M68 68l7 7M75 25l-7 7M32 68l-7 7"/>',
+ estrella:'<path d="M50 12l9 26 27 1-21 17 8 27-23-16-23 16 8-27-21-17 27-1z"/>',
+ mano:'<path d="M50 84C26 66 16 52 16 38a17 17 0 0 1 34-4 17 17 0 0 1 34 4c0 14-10 28-34 46z"/>',
+ ojo:'<path d="M8 50C24 28 76 28 92 50 76 72 24 72 8 50z"/><circle cx="50" cy="50" r="12"/><circle cx="50" cy="50" r="3"/>',
+ hoja:'<path d="M20 80C20 40 44 18 80 18 80 56 60 80 20 80z"/><path d="M20 80C38 62 52 48 66 34"/>',
+ vela:'<path d="M50 14c8 10 9 18 0 24-9-6-8-14 0-24z"/><rect x="40" y="42" width="20" height="42" rx="3"/><path d="M50 38v4"/>',
+ llave:'<circle cx="34" cy="36" r="16"/><path d="M46 48l36 36M68 70l8-8M60 62l8-8"/>'
+};
+var CARTAS = [
+ {n:"Depresión",i:"luna",t:"Te sientes agobiado/a y sin fuerzas. Sientes que nada tiene salida, que ya nada te llena y hasta lo más simple pesa el doble. Quizá escondes cómo estás para no preocupar a nadie.",h:"Lo que sientes es real y merece atención. Con acompañamiento sí hay camino."},
+ {n:"Ansiedad",i:"estrella",t:"Tu mente corre sin freno. Te adelantas a lo peor, el pecho se aprieta, duermes mal y te cuesta soltar el control. Estás cansado/a de estar siempre en alerta.",h:"Se puede aprender a calmar el cuerpo y a pensar con más claridad."},
+ {n:"Estrés y agotamiento",i:"sol",t:"Das todo en el trabajo o en casa, pero ya no te queda nada para ti. Vas en piloto automático, irritable, sin descanso real y con la sensación de no llegar a todo.",h:"Descansar no es rendirse. Es volver a ti."},
+ {n:"Duelo",i:"vela",t:"Perdiste a alguien o algo importante y el mundo siguió como si nada. Hay días de nostalgia, de rabia o de vacío, y sientes que nadie entiende cuánto duele.",h:"Tu dolor muestra cuánto amaste. No tienes que atravesarlo solo/a."},
+ {n:"Autoestima",i:"ojo",t:"Te comparas, te exiges de más y esa voz interna te habla con dureza. Te cuesta creer que vales tanto como los demás y dudas de lo que mereces.",h:"Aprender a tratarte con la amabilidad que das a otros es posible."},
+ {n:"Relaciones",i:"mano",t:"Duele sentirte lejos de tu pareja, tu familia o tus amigos. Callas por miedo al conflicto, o explotas y luego te pesa. Quieres cercanía pero no sabes cómo llegar.",h:"Aprender a comunicarte y a poner límites cambia los vínculos."},
+ {n:"Soledad",i:"hoja",t:"Estás rodeado/a de gente y aun así te sientes solo/a. Extrañas que alguien te mire de verdad, te escuche sin juzgar y te pregunte cómo estás.",h:"Aquí hay alguien dispuesto a escucharte con atención."},
+ {n:"Momentos de cambio",i:"llave",t:"Una decisión, una mudanza, un nuevo trabajo o una etapa que cierra. Sientes miedo y confusión, y no sabes bien qué quieres ni por dónde empezar.",h:"Ordenar lo que sientes ayuda a elegir con más paz."}
+];
+var deck=document.getElementById('deck'), RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+CARTAS.forEach(function(c,idx){
+  var b=document.createElement('button');
+  b.type='button';b.className='tarot';b.setAttribute('aria-pressed','false');
+  b.setAttribute('aria-label','Carta '+(idx+1)+': '+c.n+'. Toca para voltear.');
+  b.innerHTML=
+   '<span class="inner">'+
+    '<span class="face cover"><span class="num">'+['I','II','III','IV','V','VI','VII','VIII'][idx]+'</span>'+
+      '<svg viewBox="0 0 100 100" aria-hidden="true">'+ICONOS[c.i]+'</svg>'+
+      '<span><span class="name">'+c.n+'</span><br><span class="hint">Toca para voltear</span></span></span>'+
+    '<span class="face reveal"><h3>'+c.n+'</h3><p>'+c.t+'</p><p class="hope">'+c.h+'</p></span>'+
+   '</span>';
+  b.addEventListener('click',function(){
+    var on=b.getAttribute('aria-pressed')==='true';
+    b.setAttribute('aria-pressed',String(!on));
+    b.setAttribute('aria-label','Carta '+(idx+1)+': '+c.n+(on?'. Toca para voltear.':'. Mostrando su mensaje. Toca para taparla.'));
+  });
+  deck.appendChild(b);
+});
+
+/* ===== Trayectoria ===== */
+var tl=document.getElementById('timeline');
+function esc(s){return String(s).replace(/[&<>"]/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]})}
+if(TITULOS.length){
+  TITULOS.forEach(function(t){
+    var li=document.createElement('li');
+    li.innerHTML='<span class="when">'+esc(t.cuando||'')+'</span><h3>'+esc(t.titulo)+'</h3><p>'+esc((t.lugar||'')+(t.detalle?' · '+t.detalle:''))+'</p>';
+    tl.appendChild(li);
+  });
+}else{
+  ['Título profesional','Formación complementaria','Experiencia clínica'].forEach(function(x){
+    var li=document.createElement('li');li.className='pending';
+    li.innerHTML='<span class="when">Próximamente</span><h3>'+x+'</h3><p>Aquí aparecerá esta información cuando Guillermo la comparta.</p>';
+    tl.appendChild(li);
+  });
+}
+
+/* ===== Horarios ===== */
+function fmt(h){var s=h>=12?'pm':'am',x=h%12||12;return x+' '+s}
+function bogota(){
+  var p=new Intl.DateTimeFormat('en-US',{timeZone:'America/Bogota',weekday:'short',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()),o={};
+  p.forEach(function(x){o[x.type]=x.value});
+  return {d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday),h:+o.hour+(+o.minute)/60};
+}
+var now=bogota(), tbl=document.getElementById('hoursTable');
+[1,2,3,4,5,6,0].forEach(function(d){
+  var r=document.createElement('div'),hr=HORARIO[d];
+  r.className='row'+(hr?'':' off')+(d===now.d?' today':'');
+  r.setAttribute('role','row');
+  r.innerHTML='<span class="t" role="cell">'+DIAS[d]+(d===now.d?'<span class="badge">Hoy</span>':'')+'</span><span role="cell">'+(hr?fmt(hr[0])+' – '+fmt(hr[1]):'Descanso')+'</span>';
+  tbl.appendChild(r);
+});
+(function(){
+  var hr=HORARIO[now.d],open=hr&&now.h>=hr[0]&&now.h<hr[1],pill=document.getElementById('statusPill'),tx=document.getElementById('statusText');
+  if(open){tx.textContent='Atendiendo ahora · hasta las '+fmt(hr[1])}
+  else{
+    pill.classList.add('closed');
+    var n='';for(var k=0;k<7;k++){var d=(now.d+k)%7,h=HORARIO[d];if(h&&(k>0||now.h<h[0])){n=(k===0?'hoy':k===1?'mañana':DIAS[d].toLowerCase())+' desde las '+fmt(h[0]);break}}
+    tx.textContent='Fuera de horario · Atiende '+n;
+  }
+})();
+
+/* ===== Logo / foto / WhatsApp / año ===== */
+(function(){
+  var li=document.getElementById('logoImg');
+  li.addEventListener('load',function(){li.hidden=false;document.getElementById('logoFallback').style.display='none'});
+  li.src='logo.png';li.onerror=function(){li.onerror=null;li.src='logo.svg'};
+  var fi=document.getElementById('fotoImg');
+  fi.addEventListener('load',function(){fi.hidden=false;document.getElementById('fotoFallback').style.display='none'});
+  fi.src='guillermo.jpg';
+  if(WHATSAPP){var w=document.getElementById('waBtn');w.href='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('Hola Guillermo, me gustaría agendar una cita.');w.hidden=false}
+  document.getElementById('yr').textContent=new Date().getFullYear();
+})();
+
+/* ===== Aparición al hacer scroll ===== */
+(function(){
+  var els=document.querySelectorAll('.rv');
+  if(RM||!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.15});
+  els.forEach(function(e){io.observe(e)});
+})();
+</script>
+</body>
+</html>
