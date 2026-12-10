@@ -1,0 +1,42 @@
+<section id="pausa">
+  <div class="wrap">
+    <span class="note">un respiro mientras decides</span>
+    <h2>Un momento para ti</h2>
+    <p class="lead">Juega un rato. Cada pieza y cada palabra tienen un significado: lo que sentimos, lo que pensamos y lo que podemos soltar.</p>
+    <div class="tabs" role="tablist" aria-label="Elige un juego">
+      <button class="tab" role="tab" id="tab-tetris" aria-selected="true" aria-controls="panel-tetris" type="button">Tetris emocional</button>
+      <button class="tab" role="tab" id="tab-sopa" aria-selected="false" aria-controls="panel-sopa" tabindex="-1" type="button">Sopa de letras</button>
+    </div>
+
+    <div id="panel-tetris" role="tabpanel" aria-labelledby="tab-tetris" class="game">
+      <div class="board-wrap" id="boardWrap" tabindex="0" aria-label="Tablero de Tetris emocional. Flechas para mover y girar, espacio para dejar caer.">
+        <canvas id="board" width="300" height="600" aria-hidden="true"></canvas>
+        <div class="overlay" id="tOverlay"><p id="tOverlayMsg">Acomoda las piezas y deja que las líneas se despejen.</p><button type="button" class="btn btn-gold" id="tStart">Jugar</button></div>
+      </div>
+      <div class="side">
+        <div class="stats"><div class="stat"><b id="tScore">0</b><span>Puntos</span></div><div class="stat"><b id="tLines">0</b><span>Líneas</span></div></div>
+        <div class="nextbox"><canvas id="next" width="72" height="72" aria-hidden="true"></canvas><div><strong>Siguiente</strong><br><span id="nextName" style="color:var(--muted)"></span></div></div>
+        <p class="msg" id="tMsg" role="status" aria-live="polite">Cada línea que completas es algo que por fin se acomoda.</p>
+        <ul class="legend" id="legend" aria-label="Significado de las piezas"></ul>
+        <div class="pad" aria-label="Controles táctiles">
+          <button type="button" id="bL" aria-label="Mover a la izquierda">←</button>
+          <button type="button" id="bR" aria-label="Mover a la derecha">→</button>
+          <button type="button" id="bRot" aria-label="Girar">↻</button>
+          <button type="button" id="bD" aria-label="Bajar">↓</button>
+          <button type="button" id="bDrop" aria-label="Dejar caer">⤓</button>
+          <button type="button" id="bPause" aria-label="Pausar" style="font-size:1rem">Pausa</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-sopa" role="tabpanel" aria-labelledby="tab-sopa" class="sopa" hidden>
+      <div class="grid" id="sopaGrid" role="group" aria-label="Sopa de letras. Toca la primera y la última letra de una palabra."></div>
+      <div class="side">
+        <p class="help" style="margin:0">Toca la primera letra y luego la última de cada palabra. Pueden ir en horizontal, vertical o diagonal.</p>
+        <ul class="words" id="words" aria-label="Palabras por encontrar"></ul>
+        <p class="msg" id="sMsg" role="status" aria-live="polite"></p>
+        <div class="cta-row"><button type="button" class="btn" id="sNew">Nueva sopa</button></div>
+      </div>
+    </div>
+  </div>
+</section>

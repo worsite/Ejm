@@ -16,6 +16,8 @@ for fam,d,w in FACES:
     f=open(os.path.join(FONT_DIR,d,'files','%s-latin-wght-normal.woff2'%d),'rb').read()
     fonts+="@font-face{font-family:'%s';font-style:normal;font-weight:%s;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}\n"%(fam,w,b64(f))
 s=open(os.path.join(HERE,'src','template.html'),encoding='utf-8').read()
+for k,f in (('CSS','extras.css'),('HTML','extras.html'),('JS','extras.js')):
+    s=s.replace('{{EXTRAS_%s}}'%k,open(os.path.join(HERE,'src',f),encoding='utf-8').read())
 s=s.replace('{{FONTS}}',fonts).replace('{{LOGO}}',img('logo.png','WEBP','image/webp',quality=88,method=6,max=420))
 s=s.replace('{{FOTO}}',img('foto.jpg','JPEG','image/jpeg',quality=82,optimize=True))
 s=s.replace('{{DIPLOMA}}',img('diploma.jpg','JPEG','image/jpeg',quality=82,optimize=True))

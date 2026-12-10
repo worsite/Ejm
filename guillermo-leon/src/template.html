@@ -68,18 +68,10 @@ nav.links a:hover{background:var(--paper2)}
 .pill.closed .dot{background:#b38a6e;box-shadow:0 0 0 4px rgba(179,138,110,.2)}
 .hero .lead{margin:22px 0 30px}
 .cta-row{display:flex;flex-wrap:wrap;gap:14px}
-.logo-card{position:relative;max-width:380px;margin:0 auto;width:100%;background:var(--card);border:2px solid var(--ink);border-radius:999px 999px 34px 34px;padding:70px 44px 70px;box-shadow:12px 12px 0 var(--gold)}
-.logo-card img{width:100%;height:auto;display:block}
 .portrait-wrap{position:relative;max-width:380px;margin:0 auto;width:100%}
 .portrait{aspect-ratio:4/5;border-radius:999px 999px 34px 34px;overflow:hidden;border:2px solid var(--ink);background:var(--paper2);position:relative;z-index:2}
 .portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 14%;display:block}
 .portrait-wrap::before{content:"";position:absolute;inset:18px -18px -18px 18px;border:2px solid var(--gold);border-radius:999px 999px 34px 34px;z-index:1}
-.hand-note{position:absolute;left:-18px;bottom:-26px;z-index:3;background:var(--card);border:2px solid var(--ink);border-radius:18px;padding:10px 18px;font:800 1rem/1.2 var(--hand);transform:rotate(-4deg);box-shadow:var(--shadow)}
-.seal{position:absolute;right:-26px;top:-28px;width:118px;height:118px;z-index:3}
-.seal svg{width:100%;height:100%;animation:spin 28s linear infinite}
-.seal text{font:800 10px var(--body);fill:var(--ink)}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:600px){.seal{right:-4px;top:-34px;width:96px;height:96px}.logo-card{max-width:300px;box-shadow:8px 8px 0 var(--gold)}}
 
 /* Situación y problema */
 .sp-grid{display:grid;gap:18px;margin-top:34px}
@@ -179,18 +171,6 @@ input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline
 .err{color:#9b2c1d;font-weight:600;font-size:.93rem;margin:6px 0 0;min-height:0}
 input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#9b2c1d}
 .counter{font-size:.85rem;color:var(--muted);text-align:right}
-.personas{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
-.persona{position:relative}
-.persona input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
-.persona .box{display:flex;gap:14px;height:100%;padding:16px;border:2px solid var(--ink);border-radius:22px;background:#fff;transition:.2s}
-.persona input:hover+.box{background:var(--paper)}
-.persona input:checked+.box{background:var(--ink);color:#fff;transform:translateY(-3px);box-shadow:0 8px 0 -3px var(--gold)}
-.persona input:focus-visible+.box{outline:3px solid var(--gold);outline-offset:3px}
-.av{flex:none;width:54px;height:54px;display:grid;place-items:center;font:700 1.5rem var(--display);color:var(--ink);background:var(--c);border:2px solid var(--ink);border-radius:60% 40% 55% 45%/50% 55% 45% 50%}
-.persona b{display:block;font-family:var(--display);font-size:1.08rem;line-height:1.2}
-.persona .who{font-size:.82rem;opacity:.75;margin-bottom:4px;display:block}
-.persona p{margin:0;font-size:.93rem;line-height:1.45}
-.disclaimer{font-size:.88rem;color:var(--muted);margin:14px 0 0}
 .pick-group{display:flex;flex-wrap:wrap;gap:10px}
 .pick{position:relative}
 .pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
@@ -203,6 +183,8 @@ input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#9b2c1d}
 .summary{background:var(--paper);border:2px dashed var(--ink);border-radius:20px;padding:20px 22px;margin:20px 0;white-space:pre-wrap;font-size:1rem}
 .live{position:absolute;left:-9999px}
 .hidden{display:none!important}
+
+{{EXTRAS_CSS}}
 
 /* Contacto */
 .contact h2{max-width:14ch}
@@ -260,13 +242,7 @@ footer .wrap{border-top:1px solid rgba(237,230,214,.2);padding-top:22px}
         <a class="btn" href="#lo-que-pasa">Reconocer lo que siento</a>
       </div>
     </div>
-    <div class="logo-card">
-      <div class="seal" aria-hidden="true">
-        <svg viewBox="0 0 120 120"><defs><path id="circ" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><circle cx="60" cy="60" r="58" fill="#C9A13B"/><text><textPath href="#circ" textLength="286" lengthAdjust="spacing">REPROCESAMIENTO GENERATIVO · TRG ·</textPath></text></svg>
-      </div>
-      <img src="{{LOGO}}" alt="León Terapia TRG, Escuela IBFT" width="420" height="385">
-      <span class="hand-note" aria-hidden="true">Respira. Ya llegaste.</span>
-    </div>
+    <div class="hero-logo"><img src="{{LOGO}}" alt="León Terapia TRG, Escuela IBFT" width="420" height="385"></div>
   </div>
 </section>
 
@@ -389,11 +365,11 @@ footer .wrap{border-top:1px solid rgba(237,230,214,.2);padding-top:22px}
       </fieldset>
 
       <fieldset data-step="2" class="hidden">
-        <h3 class="step-title" tabindex="-1">2. ¿Con cuál te identificas?</h3>
-        <p class="help" id="h-per">Elige a la persona cuya situación más se parezca a la tuya.</p>
+        <h3 class="step-title" tabindex="-1">2. ¿Cómo te sientes?</h3>
+        <p class="help" id="h-per">Toca al muñequito que mejor represente lo que sientes. Con eso Guillermo sabrá cómo prepararse para recibirte.</p>
         <div class="personas" id="personas" role="radiogroup" aria-describedby="h-per e-per"></div>
         <p class="err" id="e-per"></p>
-        <p class="disclaimer">Son personajes ilustrativos creados para ayudarte a reconocer lo que sientes. No son pacientes reales.</p>
+        <p class="disclaimer">Los muñequitos son ilustrativos y sirven para ayudarte a reconocer lo que sientes. No son un diagnóstico.</p>
         <div class="nav-row"><button type="button" class="btn" data-prev>Atrás</button><button type="button" class="btn btn-fill" data-next>Continuar</button></div>
       </fieldset>
 
@@ -437,6 +413,8 @@ footer .wrap{border-top:1px solid rgba(237,230,214,.2);padding-top:22px}
     </form>
   </div>
 </section>
+
+{{EXTRAS_HTML}}
 
 <section class="dark contact" id="contacto">
   <div class="wrap">
@@ -548,20 +526,22 @@ var CARTAS=[
 
 /* ===== Agenda ===== */
 var PERSONAS=[
- {id:"camila",n:"Camila",e:"29 años",c:"#EBCFC4",t:"La que no se detiene",d:"Le cuesta dormir. Su cabeza anticipa lo peor y siente el pecho apretado casi todo el día."},
- {id:"andres",n:"Andrés",e:"41 años",c:"#CBDACB",t:"El que aguanta callado",d:"Todos lo ven fuerte, pero por dentro está cansado y sin ganas. No le ha contado a nadie cómo se siente."},
- {id:"laura",n:"Laura",e:"34 años",c:"#F3E2A9",t:"La que revive lo que pasó",d:"Algo de su pasado vuelve en sustos, recuerdos o emociones que no sabe explicar y no quiere hablar."},
- {id:"daniel",n:"Daniel",e:"27 años",c:"#C9D3EC",t:"Siempre en el mismo punto",d:"Repite las mismas discusiones y decisiones. Quiere cambiar, pero se frena justo antes."},
- {id:"marcela",n:"Marcela",e:"38 años",c:"#EBCFC4",t:"La que no se siente suficiente",d:"Se exige de más, se compara y duda de lo que vale. Le habla muy duro a su propia mente."},
- {id:"jorge",n:"Jorge",e:"46 años",c:"#CBDACB",t:"Un día arriba, otro abajo",d:"Sus emociones lo desbordan sin aviso. Quisiera sentirse estable y tranquilo, sin tanta montaña rusa."},
- {id:"otra",n:"Otra situación",e:"",c:"#F3E2A9",t:"Algo distinto",d:"Lo mío no se parece a ninguna de estas. Prefiero contarlo con mis palabras en el resumen."}
+ {id:"ansiedad",n:"Ansiedad",col:"#F3E2A9",eyes:"wide",mouth:"wavy",extra:"sweat",d:"Mi mente no para y siento el pecho apretado."},
+ {id:"estres",n:"Estrés",col:"#EBCFC4",eyes:"angry",mouth:"flat",extra:"steam",d:"Voy a mil, sin descanso y sin fuerzas."},
+ {id:"trauma",n:"Traumas",col:"#C9D3EC",eyes:"dot",mouth:"frown",extra:"crack",d:"Algo que viví todavía me pesa."},
+ {id:"bloqueos",n:"Bloqueos y patrones",col:"#CBDACB",eyes:"dot",mouth:"flat",extra:"knot",d:"Repito lo mismo y no logro avanzar."},
+ {id:"autoestima",n:"Autoestima",col:"#F4D6E0",eyes:"down",mouth:"small",extra:"heart",d:"Dudo de mi valor y me exijo de más."},
+ {id:"equilibrio",n:"Equilibrio emocional",col:"#CFE6E8",eyes:"closed",mouth:"smile",extra:"stones",d:"Quiero sentirme estable y en calma."},
+ {id:"nuevas",n:"Nuevas formas de vivir",col:"#DDE8C0",eyes:"dot",mouth:"smile",extra:"sprout",d:"Quiero mirar mi historia distinto y avanzar."},
+ {id:"depresion",n:"Depresión",col:"#B9C2D9",eyes:"droop",mouth:"frown",extra:"rain",d:"Me siento sin fuerzas y nada me llena."},
+ {id:"otra",n:"Otra situación",col:"#E6DDF0",eyes:"dot",mouth:"o",extra:"q",d:"Lo mío es distinto, lo cuento en el resumen."}
 ];
 var DATA={persona:null,dia:null,hora:null};
 (function(){
   var wrap=$('personas');
   PERSONAS.forEach(function(p,i){
     var l=document.createElement('label');l.className='persona';
-    l.innerHTML='<input type="radio" name="persona" value="'+p.id+'"'+(i===0?'':'')+'><span class="box"><span class="av" style="--c:'+p.c+'" aria-hidden="true">'+(p.e?p.n[0]:'?')+'</span><span><b>'+p.n+(p.e?' · '+p.e:'')+'</b><span class="who">'+p.t+'</span><p>'+p.d+'</p></span></span>';
+    l.innerHTML='<input type="radio" name="persona" value="'+p.id+'" aria-label="'+p.n+'"><span class="box">'+charSVG(p)+'<b>'+p.n+'</b><small>'+p.d+'</small></span>';
     wrap.appendChild(l);
   });
   wrap.addEventListener('change',function(e){DATA.persona=e.target.value;$('e-per').textContent=''});
@@ -636,11 +616,11 @@ $('form').addEventListener('submit',function(e){
   e.preventDefault();
   if(!validate(3))return;
   var p=PERSONAS.filter(function(x){return x.id===DATA.persona})[0],tel=phoneOk($('tel').value);
-  var persona=p.id==='otra'?'Otra situación (la explico en el resumen)':p.n+' · '+p.t+' — "'+p.d+'"';
+  var persona=p.id==='otra'?'Otra situación (la explico en el resumen)':p.n+' — "'+p.d+'"';
   MSG='Hola '+NOMBRE_PSI+', quiero solicitar una cita.\n\n'+
    'Nombre: '+$('nombre').value.trim()+'\n'+
    'Celular: +57 '+tel.slice(0,3)+' '+tel.slice(3)+'\n'+
-   'Me identifico con: '+persona+'\n'+
+   'Lo que siento: '+persona+'\n'+
    'Mi situación: '+$('resumen').value.trim()+'\n'+
    'Horario que me sirve: '+DATA.dia.txt+', '+fmtH(DATA.hora)+' (hora de Colombia)';
   sets.forEach(function(s){s.classList.add('hidden')});
@@ -670,6 +650,7 @@ $('copyBtn').onclick=function(){
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
   els.forEach(function(e){io.observe(e)});
 })();
+{{EXTRAS_JS}}
 </script>
 </body>
 </html>
