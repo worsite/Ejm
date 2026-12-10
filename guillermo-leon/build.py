@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Genera guillermo-leon.html (archivo único con todo incrustado) e index.html a partir de src/template.html.
-Las fuentes se esperan en FONT_DIR (paquetes @fontsource-variable de npm)."""
+Las fuentes se esperan en FONT_DIR (paquete @fontsource-variable/nunito de npm)."""
 import base64, io, os, sys
 from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__))
@@ -10,7 +10,7 @@ def img(path, fmt, mime, **kw):
     im=Image.open(os.path.join(HERE,'assets',path)); im=im.convert('RGBA' if fmt=='WEBP' else 'RGB')
     if 'max' in kw: im.thumbnail((kw.pop('max'),)*2)
     buf=io.BytesIO(); im.save(buf,fmt,**kw); return 'data:%s;base64,%s'%(mime,b64(buf.getvalue()))
-FACES=[('Bricolage Grotesque','bricolage-grotesque','200 800'),('Figtree','figtree','300 900'),('Caveat','caveat','400 700')]
+FACES=[('Nunito','nunito','200 1000')]
 fonts=''
 for fam,d,w in FACES:
     f=open(os.path.join(FONT_DIR,d,'files','%s-latin-wght-normal.woff2'%d),'rb').read()
