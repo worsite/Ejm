@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NORTE 57 · Gorras, lociones y relojes</title>
+<meta name="description" content="Gorras, lociones y relojes con actitud. Arma tu pedido y finalízalo por WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:oklch(15% .02 270);--bg2:oklch(20% .025 270);--bg3:oklch(25% .03 270);
+  --ink:oklch(96% .01 100);--mut:oklch(72% .02 270);
+  --lime:oklch(89% .21 125);--hot:oklch(70% .2 25);--line:oklch(100% 0 0/.1);
+  --ease:cubic-bezier(.16,1,.3,1);
+  --f1:"Bricolage Grotesque",system-ui,sans-serif;--f2:"DM Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--f2);overflow-x:hidden}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.wrap{width:min(1200px,100% - 32px);margin-inline:auto}
+
+/* ===== INTRO ===== */
+#intro{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;transition:transform .9s var(--ease)}
+#intro.out{transform:translateY(-100%)}
+#intro .stage{text-align:center;padding:16px}
+#introCap{width:min(300px,70vw);overflow:visible;animation:capDrop 1.1s var(--ease) 1.5s both,capFloat 3s ease-in-out 2.6s infinite}
+#introCap .ln{fill:none;stroke:var(--lime);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s var(--ease) forwards}
+#introCap .ln:nth-child(2){animation-delay:.25s}#introCap .ln:nth-child(3){animation-delay:.5s}#introCap .ln:nth-child(4){animation-delay:.7s}
+#introCap .fill{opacity:0;animation:fillIn .7s ease-out 1.4s forwards}
+.intro-brand{font:800 clamp(2.4rem,9vw,4.4rem)/1 var(--f1);letter-spacing:-.03em;margin-top:18px;display:flex;justify-content:center;gap:.02em;overflow:hidden;padding:.1em 0 .15em}
+.intro-brand span{display:inline-block;transform:translateY(110%);animation:rise .7s var(--ease) forwards}
+.intro-tag{color:var(--mut);margin-top:10px;opacity:0;animation:fillIn .6s ease-out 2.3s forwards}
+.skip{position:absolute;right:16px;bottom:16px;padding:10px 16px;border:1px solid var(--line);border-radius:99px;color:var(--mut);min-height:44px}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fillIn{to{opacity:1}}
+@keyframes rise{to{transform:none}}
+@keyframes capDrop{0%{transform:translateY(0) rotate(0)}40%{transform:translateY(-14px) rotate(-8deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes capFloat{50%{transform:translateY(-8px) rotate(2deg)}}
+
+/* ===== HEADER ===== */
+header.top{position:sticky;top:0;z-index:30;background:oklch(15% .02 270/.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font:800 1.4rem var(--f1);letter-spacing:-.03em;text-decoration:none;color:var(--ink)}
+.logo b{color:var(--lime)}
+nav.links{display:none;gap:24px}
+nav.links a{color:var(--mut);text-decoration:none;font-weight:500}
+nav.links a:hover{color:var(--ink)}
+@media(min-width:760px){nav.links{display:flex}}
+.cartbtn{position:relative;min-height:44px;padding:0 18px;border-radius:99px;background:var(--lime);color:oklch(20% .05 125);font-weight:700;display:flex;align-items:center;gap:8px;transition:transform .2s var(--ease)}
+.cartbtn:hover{transform:scale(1.05)}
+.cartbtn.bump{animation:bump .5s var(--ease)}
+@keyframes bump{40%{transform:scale(1.2) rotate(-4deg)}}
+.cartbtn .n{background:oklch(20% .05 125);color:var(--lime);border-radius:99px;min-width:24px;height:24px;display:grid;place-items:center;font-size:.8rem;padding:0 6px}
+
+/* ===== HERO ===== */
+.hero{position:relative;padding:48px 0 56px;overflow:hidden}
+.hero::before{content:"";position:absolute;width:560px;height:560px;right:-160px;top:-120px;background:radial-gradient(circle,oklch(89% .21 125/.28),transparent 65%);animation:pulse 6s ease-in-out infinite}
+.hero::after{content:"57";position:absolute;right:-20px;bottom:-60px;font:800 clamp(10rem,32vw,24rem)/1 var(--f1);color:transparent;-webkit-text-stroke:1px var(--line);pointer-events:none}
+@keyframes pulse{50%{transform:scale(1.15);opacity:.7}}
+.hero-grid{display:grid;gap:24px;align-items:center;position:relative;z-index:1}
+@media(min-width:860px){.hero-grid{grid-template-columns:1.2fr .8fr}}
+.eyebrow{display:inline-block;padding:6px 14px;border:1px solid var(--lime);color:var(--lime);border-radius:99px;font-size:.85rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+h1{font:800 clamp(2.5rem,8vw,5.2rem)/.98 var(--f1);letter-spacing:-.035em;margin:18px 0}
+h1 em{font-style:normal;color:var(--lime)}
+.hero p.lead{color:var(--mut);max-width:46ch;font-size:1.1rem}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{min-height:48px;padding:0 26px;border-radius:99px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:transform .25s var(--ease),background .2s}
+.btn.p{background:var(--lime);color:oklch(20% .05 125)}.btn.p:hover{transform:translateY(-3px)}
+.btn.g{border:1px solid var(--line);color:var(--ink)}.btn.g:hover{background:var(--bg3)}
+.hero-art{display:grid;place-items:center}
+.hero-art svg{width:min(360px,80%);filter:drop-shadow(0 30px 40px oklch(0% 0 0/.5));animation:capFloat 5s ease-in-out infinite;transition:transform .2s}
+.stats{display:flex;gap:28px;margin-top:34px;flex-wrap:wrap}
+.stats div b{display:block;font:800 1.8rem var(--f1)}.stats div span{color:var(--mut);font-size:.9rem}
+
+.marquee{background:var(--lime);color:oklch(20% .05 125);overflow:hidden;white-space:nowrap;border-block:1px solid var(--lime)}
+.marquee div{display:inline-flex;gap:40px;padding:12px 0;font:800 1.1rem var(--f1);text-transform:uppercase;animation:mq 22s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+
+/* ===== CATALOGO ===== */
+section{padding:64px 0}
+.sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:28px}
+h2{font:800 clamp(1.9rem,5vw,3rem)/1 var(--f1);letter-spacing:-.03em}
+.sec-h p{color:var(--mut);margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+.chip{min-height:44px;padding:0 20px;border-radius:99px;border:1px solid var(--line);font-weight:500;transition:.2s}
+.chip:hover{background:var(--bg3)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.tools .sp{flex:1}
+.tools input,.tools select{min-height:44px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:0 18px;font:inherit}
+.tools input{min-width:180px}
+#grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:700px){#grid{grid-template-columns:repeat(3,1fr);gap:20px}}
+@media(min-width:1024px){#grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;transition:transform .35s var(--ease),border-color .2s;animation:cardIn .6s var(--ease) both}
+.card:hover{transform:translateY(-6px);border-color:var(--lime)}
+@keyframes cardIn{from{opacity:0;transform:translateY(24px)}}
+.art{position:relative;aspect-ratio:1;display:grid;place-items:center;background:var(--bgc,var(--bg3));overflow:hidden}
+.art svg{width:72%;transition:transform .5s var(--ease)}
+.card:hover .art svg{transform:scale(1.12) rotate(-5deg)}
+.badge{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:99px;font-size:.75rem;font-weight:700;background:var(--hot);color:#fff}
+.badge.n{background:var(--lime);color:oklch(20% .05 125)}
+.info{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cat{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.info h3{font:700 1.05rem/1.2 var(--f1)}
+.info p{color:var(--mut);font-size:.88rem}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line);position:relative}
+.sw[aria-checked=true]{border-color:var(--lime)}
+.sw::after{content:"";position:absolute;inset:-9px}
+.sz{min-height:32px;padding:0 12px;border-radius:99px;border:1px solid var(--line);font-size:.82rem}
+.sz[aria-checked=true]{background:var(--lime);color:oklch(20% .05 125);border-color:var(--lime);font-weight:700}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px}
+.price b{font:800 1.15rem var(--f1)}.price s{display:block;color:var(--mut);font-size:.8rem}
+.add{width:48px;height:48px;border-radius:50%;background:var(--lime);color:oklch(20% .05 125);font-size:1.5rem;font-weight:700;display:grid;place-items:center;transition:transform .25s var(--ease)}
+.add:hover{transform:rotate(90deg) scale(1.1)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:48px 0}
+
+/* ===== BENEFICIOS ===== */
+.why{background:var(--bg2)}
+.why-g{display:grid;gap:16px}
+@media(min-width:760px){.why-g{grid-template-columns:repeat(3,1fr)}}
+.why-g div{padding:26px;border-radius:22px;border:1px solid var(--line);background:var(--bg)}
+.why-g .ic{font-size:2rem}
+.why-g h3{font:800 1.3rem var(--f1);margin:10px 0 6px}
+.why-g p{color:var(--mut)}
+
+/* ===== FOOTER ===== */
+footer{padding:48px 0 96px;border-top:1px solid var(--line)}
+.f-g{display:grid;gap:24px}
+@media(min-width:760px){.f-g{grid-template-columns:1.4fr 1fr 1fr}}
+footer h4{font:700 1rem var(--f1);margin-bottom:8px}
+footer p,footer li{color:var(--mut);list-style:none;padding:0}
+.copy{margin-top:32px;color:var(--mut);font-size:.85rem}
+
+/* ===== CARRITO ===== */
+#ov{position:fixed;inset:0;background:oklch(0% 0 0/.6);z-index:50;opacity:0;pointer-events:none;transition:.3s}
+#ov.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg2);z-index:60;display:flex;flex-direction:column;transform:translateX(100%);transition:transform .45s var(--ease);border-left:1px solid var(--line)}
+#drawer.on{transform:none}
+.d-h{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}
+.d-h h2{font-size:1.5rem}
+.x{width:44px;height:44px;border-radius:50%;font-size:1.4rem}.x:hover{background:var(--bg3)}
+.ship{padding:14px 20px;border-bottom:1px solid var(--line);font-size:.9rem;color:var(--mut)}
+.bar{height:8px;background:var(--bg);border-radius:99px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lime);width:0;transition:width .6s var(--ease)}
+#items{flex:1;overflow:auto;padding:12px 20px}
+.it{display:grid;grid-template-columns:64px 1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.it .th{width:64px;height:64px;border-radius:14px;background:var(--bgc,var(--bg3));display:grid;place-items:center}
+.it .th svg{width:78%}
+.it h4{font:700 .95rem/1.2 var(--f1)}.it small{color:var(--mut)}
+.qty{display:flex;align-items:center;gap:4px;margin-top:6px}
+.qty button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line)}
+.qty button::after{content:"";position:absolute}
+.qty span{min-width:24px;text-align:center;font-weight:700}
+.it .rm{color:var(--mut);font-size:.8rem;text-decoration:underline;min-height:44px;padding:0 4px}
+.it .pr{text-align:right;font-weight:700}
+.d-f{padding:18px 20px;border-top:1px solid var(--line);display:grid;gap:12px}
+.d-f input{min-height:48px;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:0 14px;font:inherit}
+.tot{display:flex;justify-content:space-between;font:800 1.4rem var(--f1)}
+.wa{background:#25d366;color:#04230f;min-height:52px;border-radius:99px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .2s}
+.wa:hover{transform:translateY(-2px)}
+.wa[aria-disabled=true]{opacity:.4;pointer-events:none}
+.note{font-size:.8rem;color:var(--mut);text-align:center}
+.vac{text-align:center;color:var(--mut);padding:60px 10px}.vac b{display:block;font-size:3rem}
+
+#toast{position:fixed;left:50%;top:76px;width:max-content;transform:translate(-50%,-160px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:700;z-index:70;transition:transform .5s var(--ease);max-width:90vw}
+#toast.on{transform:translate(-50%,0)}
+
+.rv{opacity:1}
+.js .rv.pre{opacity:0;transform:translateY(24px)}
+.rv{transition:opacity .7s var(--ease),transform .7s var(--ease)}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  #intro{display:none}
+  .marquee div{animation:none}
+}
+</style>
+</head>
+<body>
+
+<div id="intro" role="status" aria-label="Cargando NORTE 57">
+  <div class="stage">
+    <svg id="introCap" viewBox="0 0 220 150" aria-hidden="true">
+      <path class="fill" fill="oklch(89% .21 125/.18)" d="M30 100C28 50 68 22 108 22c40 0 76 28 78 78z"/>
+      <path class="ln" pathLength="1" d="M30 100C28 50 68 22 108 22c40 0 76 28 78 78"/>
+      <path class="ln" pathLength="1" d="M18 104c50-8 120-8 188 8-2 14-70 16-124 10-34-4-62-8-64-18z"/>
+      <path class="ln" pathLength="1" d="M108 22c-14 22-18 48-14 78M108 22c10 24 14 50 8 78"/>
+      <circle class="ln" pathLength="1" cx="108" cy="18" r="6"/>
+    </svg>
+    <div class="intro-brand" aria-label="NORTE 57"></div>
+    <p class="intro-tag">Gorras · Lociones · Relojes</p>
+  </div>
+  <button class="skip" id="skip">Saltar</button>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top">NORTE<b>57</b></a>
+    <nav class="links" aria-label="Principal">
+      <a href="#catalogo">Catálogo</a><a href="#porque">Por qué NORTE 57</a><a href="#contacto">Contacto</a>
+    </nav>
+    <button class="cartbtn" id="openCart" aria-label="Abrir carrito">🛒 <span>Carrito</span> <span class="n" id="count">0</span></button>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Nueva colección 2026</span>
+      <h1>Remata tu look <em>con actitud.</em></h1>
+      <p class="lead">Gorras que sí aguantan la calle, lociones que se quedan en la memoria y relojes que hacen ruido sin decir nada. Pide fácil por WhatsApp y recíbelo en casa.</p>
+      <div class="cta">
+        <a class="btn p" href="#catalogo">Ver catálogo</a>
+        <a class="btn g" href="#porque">Por qué elegirnos</a>
+      </div>
+      <div class="stats">
+        <div><b>+1.200</b><span>pedidos entregados</span></div>
+        <div><b>4,9★</b><span>valoración clientes</span></div>
+        <div><b>48 h</b><span>envío en ciudades principales</span></div>
+      </div>
+    </div>
+    <div class="hero-art" id="heroArt"></div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div id="mq"></div></div>
+
+<section id="catalogo">
+  <div class="wrap">
+    <div class="sec-h">
+      <div><h2>El catálogo</h2><p>Toca el <b>+</b> para sumar al carrito. Elige color o tamaño antes.</p></div>
+    </div>
+    <div class="tools">
+      <div id="chips" role="group" aria-label="Categorías" style="display:contents"></div>
+      <span class="sp"></span>
+      <input id="q" type="search" placeholder="Buscar producto…" aria-label="Buscar producto">
+      <select id="sort" aria-label="Ordenar">
+        <option value="rel">Destacados</option><option value="asc">Menor precio</option><option value="desc">Mayor precio</option>
+      </select>
+    </div>
+    <div id="grid" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="why" id="porque">
+  <div class="wrap">
+    <div class="sec-h"><h2>Hecho para que te lo quieras quedar</h2></div>
+    <div class="why-g">
+      <div class="rv"><div class="ic">🚚</div><h3>Envío gratis desde $150.000</h3><p>Despachamos en 24 a 48 horas a todo el país con guía de seguimiento.</p></div>
+      <div class="rv"><div class="ic">🔄</div><h3>Cambio sin enredos</h3><p>¿No te quedó o no era lo que esperabas? Tienes 15 días para cambiarlo.</p></div>
+      <div class="rv"><div class="ic">💬</div><h3>Atención de persona real</h3><p>Pides, preguntas y pagas por WhatsApp. Sin formularios eternos.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer id="contacto">
+  <div class="wrap f-g">
+    <div><a class="logo" href="#top">NORTE<b>57</b></a><p style="margin-top:8px">Accesorios con carácter, nacidos en Medellín. Un emprendimiento que está arrancando y crece con cada cliente que confía en nosotros.</p></div>
+    <div><h4>Escríbenos</h4><ul><li>WhatsApp: <span id="waShow"></span></li><li>Lun a Sáb · 9 a. m. – 7 p. m.</li><li>@norte57.co</li></ul></div>
+    <div><h4>Pagos</h4><ul><li>Transferencia · Nequi · Daviplata</li><li>Contraentrega en Medellín</li></ul></div>
+  </div>
+  <div class="wrap"><p class="copy">© 2026 NORTE 57. Precios en pesos colombianos (COP). Datos y productos de ejemplo.</p></div>
+</footer>
+
+<div id="ov"></div>
+<aside id="drawer" aria-label="Carrito de compras" aria-hidden="true">
+  <div class="d-h"><h2>Tu carrito</h2><button class="x" id="closeCart" aria-label="Cerrar carrito">✕</button></div>
+  <div class="ship"><span id="shipTxt"></span><div class="bar"><i id="shipBar"></i></div></div>
+  <div id="items"></div>
+  <div class="d-f">
+    <div class="tot"><span>Total</span><span id="total">$0</span></div>
+    <input id="name" placeholder="Tu nombre (opcional)" autocomplete="name" aria-label="Tu nombre">
+    <a class="wa" id="wa" href="#" target="_blank" rel="noopener" aria-disabled="true">Finalizar por WhatsApp</a>
+    <p class="note">Al enviar se abrirá WhatsApp con tu pedido listo. El pago y envío se confirman por chat.</p>
+  </div>
+</aside>
+<div id="toast" role="status"></div>
+
+<script>
+document.documentElement.classList.add('js');
+/* ====== CONFIGURA AQUÍ ====== */
+const WA_NUMBER = "573001234567";   // formato 57 + número, sin + ni espacios
+const BRAND = "NORTE 57";
+const FREE_SHIP = 150000;
+/* ============================ */
+
+/* ---------- Ilustraciones vectoriales ---------- */
+const capSVG=(c1,c2,logo='#fff')=>`<svg viewBox="0 0 220 170" aria-hidden="true">
+<ellipse cx="110" cy="154" rx="86" ry="9" fill="#000" opacity=".25"/>
+<path d="M32 108C30 54 68 24 110 24s78 30 78 84z" fill="${c1}"/>
+<path d="M110 24c-14 24-18 52-14 84M110 24c12 26 16 54 8 84" stroke="#000" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M32 108C30 54 68 24 110 24" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none"/>
+<circle cx="110" cy="21" r="7" fill="${c2}"/>
+<path d="M20 112c52-9 124-9 194 8-2 16-72 18-128 11-36-4-64-9-66-19z" fill="${c2}"/>
+<path d="M32 108c52-4 106-2 156 4" stroke="#000" stroke-opacity=".2" stroke-width="3" fill="none"/>
+<text x="110" y="82" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="24" fill="${logo}">N57</text></svg>`;
+const bottleSVG=(liq,cap,label='#fff')=>`<svg viewBox="0 0 200 200" aria-hidden="true">
+<ellipse cx="100" cy="188" rx="58" ry="7" fill="#000" opacity=".25"/>
+<rect x="80" y="14" width="40" height="30" rx="5" fill="${cap}"/>
+<rect x="91" y="44" width="18" height="12" fill="#cfd8dc"/>
+<rect x="50" y="56" width="100" height="126" rx="18" fill="#e8f1f5" fill-opacity=".35" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+<rect x="56" y="82" width="88" height="94" rx="12" fill="${liq}"/>
+<rect x="68" y="102" width="64" height="42" rx="6" fill="${label}" fill-opacity=".92"/>
+<text x="100" y="121" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="13" fill="#111">NORTE</text>
+<text x="100" y="136" text-anchor="middle" font-family="DM Sans,sans-serif" font-size="9" fill="#111">EAU DE PARFUM</text>
+<rect x="60" y="64" width="9" height="108" rx="4" fill="#fff" opacity=".35"/></svg>`;
+const watchSVG=(strap,face,rim)=>{
+ let t='';for(let i=0;i<12;i++){const a=i*30*Math.PI/180;t+=`<line x1="${100+Math.sin(a)*58}" y1="${100-Math.cos(a)*58}" x2="${100+Math.sin(a)*(i%3?65:70)}" y2="${100-Math.cos(a)*(i%3?65:70)}" stroke="#fff" stroke-width="${i%3?2:4}"/>`}
+ return `<svg viewBox="0 0 200 200" aria-hidden="true">
+<rect x="68" y="4" width="64" height="70" rx="12" fill="${strap}"/><rect x="68" y="126" width="64" height="70" rx="12" fill="${strap}"/>
+<rect x="68" y="4" width="64" height="70" rx="12" fill="#000" opacity=".12"/>
+<circle cx="100" cy="100" r="74" fill="${rim}"/><rect x="170" y="92" width="12" height="16" rx="3" fill="${rim}"/>
+<circle cx="100" cy="100" r="66" fill="${face}"/>${t}
+<line x1="100" y1="100" x2="100" y2="58" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<line x1="100" y1="100" x2="128" y2="112" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+<line x1="100" y1="112" x2="100" y2="46" stroke="oklch(70% .2 25)" stroke-width="2"><animateTransform attributeName="transform" type="rotate" from="0 100 100" to="360 100 100" dur="60s" repeatCount="indefinite"/></line>
+<circle cx="100" cy="100" r="5" fill="oklch(70% .2 25)"/></svg>`};
+
+/* ---------- Datos de ejemplo ---------- */
+const COLORS={negro:['#16161a','#2b2b33'],arena:['#c8b48e','#8d7a55'],verde:['#2f5d3f','#1c3a27'],rojo:['#b3262e','#6e1219'],azul:['#1f3f8f','#12265c'],lima:['#c6ef3e','#111']};
+const P=[
+ {id:'g1',cat:'gorras',name:'Gorra Street Classic',desc:'Visera curva, ajuste trasero y bordado frontal.',price:59000,old:75000,tag:'-20%',bg:'oklch(32% .06 260)',
+  opts:[{l:'Negro',sw:'#16161a',c:['#16161a','#2b2b33']},{l:'Arena',sw:'#c8b48e',c:['#c8b48e','#8d7a55','#111']},{l:'Rojo',sw:'#b3262e',c:['#b3262e','#6e1219']}],art:o=>capSVG(...o.c)},
+ {id:'g2',cat:'gorras',name:'Gorra Trucker Neón',desc:'Malla transpirable. Perfecta para el sol de la tarde.',price:52000,tag:'Nuevo',bg:'oklch(30% .08 150)',
+  opts:[{l:'Lima',sw:'#c6ef3e',c:['#c6ef3e','#111','#111']},{l:'Azul',sw:'#1f3f8f',c:['#1f3f8f','#c6ef3e']}],art:o=>capSVG(...o.c)},
+ {id:'g3',cat:'gorras',name:'Gorra Dad Hat Bosque',desc:'Algodón lavado, estructura suave y comodísima.',price:48000,bg:'oklch(30% .06 20)',
+  opts:[{l:'Verde',sw:'#2f5d3f',c:['#2f5d3f','#1c3a27']},{l:'Negro',sw:'#16161a',c:['#16161a','#2b2b33']}],art:o=>capSVG(...o.c)},
+ {id:'g4',cat:'gorras',name:'Gorra Snapback Norte',desc:'Plana, rígida y con logo en relieve 3D.',price:65000,old:80000,tag:'-19%',bg:'oklch(30% .05 300)',
+  opts:[{l:'Azul',sw:'#1f3f8f',c:['#1f3f8f','#12265c']},{l:'Rojo',sw:'#b3262e',c:['#b3262e','#16161a']}],art:o=>capSVG(...o.c)},
+ {id:'l1',cat:'lociones',name:'Nocturno · Maderas',desc:'Cedro, vetiver y un fondo ahumado. Para salir de noche.',price:89000,tag:'Más vendido',bg:'oklch(28% .05 280)',
+  opts:[{l:'50 ml',p:89000,c:['#7a3b1d','#16161a']},{l:'100 ml',p:139000,c:['#7a3b1d','#16161a']}],art:o=>bottleSVG(...o.c)},
+ {id:'l2',cat:'lociones',name:'Brisa Cítrica',desc:'Bergamota y limón siciliano. Fresca para todo el día.',price:79000,bg:'oklch(34% .07 210)',
+  opts:[{l:'50 ml',p:79000,c:['#e2c93b','#c6ef3e']},{l:'100 ml',p:125000,c:['#e2c93b','#c6ef3e']}],art:o=>bottleSVG(...o.c)},
+ {id:'l3',cat:'lociones',name:'Ámbar Rojo',desc:'Vainilla, canela y cuero. Cálida e inolvidable.',price:95000,old:119000,tag:'-20%',bg:'oklch(30% .09 20)',
+  opts:[{l:'50 ml',p:95000,c:['#a3202a','#d4af37']},{l:'100 ml',p:149000,c:['#a3202a','#d4af37']}],art:o=>bottleSVG(...o.c)},
+ {id:'l4',cat:'lociones',name:'Océano 57',desc:'Notas marinas y sal. Limpia, moderna y unisex.',price:84000,tag:'Nuevo',bg:'oklch(32% .08 240)',
+  opts:[{l:'50 ml',p:84000,c:['#2a7fb8','#e8f1f5']},{l:'100 ml',p:132000,c:['#2a7fb8','#e8f1f5']}],art:o=>bottleSVG(...o.c)},
+ {id:'r1',cat:'relojes',name:'Reloj Urban Steel',desc:'Caja de acero, resistente al agua 50 m.',price:189000,old:229000,tag:'-17%',bg:'oklch(28% .03 250)',
+  opts:[{l:'Negro',sw:'#16161a',c:['#16161a','#0e0e12','#9aa0a6']},{l:'Azul',sw:'#1f3f8f',c:['#1f3f8f','#0e1a3a','#9aa0a6']}],art:o=>watchSVG(...o.c)},
+ {id:'r2',cat:'relojes',name:'Reloj Minimal Arena',desc:'Correa de cuero vegano y esfera limpia.',price:159000,bg:'oklch(33% .05 70)',
+  opts:[{l:'Arena',sw:'#c8b48e',c:['#c8b48e','#2b2b33','#d4af37']},{l:'Verde',sw:'#2f5d3f',c:['#2f5d3f','#1c3a27','#d4af37']}],art:o=>watchSVG(...o.c)},
+ {id:'r3',cat:'relojes',name:'Reloj Sport Lima',desc:'Cronómetro, luz LED y correa de silicón.',price:139000,tag:'Nuevo',bg:'oklch(30% .09 130)',
+  opts:[{l:'Lima',sw:'#c6ef3e',c:['#c6ef3e','#111','#444']},{l:'Rojo',sw:'#b3262e',c:['#b3262e','#16161a','#444']}],art:o=>watchSVG(...o.c)},
+ {id:'r4',cat:'relojes',name:'Reloj Classic Oro',desc:'Acabado dorado, ideal para regalar.',price:219000,old:260000,tag:'-16%',bg:'oklch(28% .06 85)',
+  opts:[{l:'Oro',sw:'#d4af37',c:['#16161a','#1b1b22','#d4af37']},{l:'Plata',sw:'#cfd3d8',c:['#cfd3d8','#16161a','#e6e8eb']}],art:o=>watchSVG(...o.c)}
+];
+const CATS=[['todo','Todo'],['gorras','🧢 Gorras'],['lociones','🧴 Lociones'],['relojes','⌚ Relojes']];
+const money=n=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
+const $=s=>document.querySelector(s);
+const priceOf=(p,o)=>o.p||p.price;
+const oldOf=(p,o)=>p.old?(o.p?Math.round(o.p*p.old/p.price/1000)*1000:p.old):0;
+
+/* ---------- Estado ---------- */
+let cat='todo',cart=JSON.parse(localStorage.getItem('n57cart')||'[]');
+const sel={}; // opción elegida por producto
+
+/* ---------- Intro ---------- */
+(function(){
+  const b=document.querySelector('.intro-brand');
+  [...'NORTE 57'].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch===' '?' ':ch;s.style.animationDelay=(1.9+i*.06)+'s';b.appendChild(s)});
+  const intro=$('#intro');let done=false;
+  const end=()=>{if(done)return;done=true;intro.classList.add('out');setTimeout(()=>intro.remove(),1000)};
+  $('#skip').onclick=end;setTimeout(end,4300);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)intro.remove();
+})();
+
+/* ---------- Hero y marquee ---------- */
+$('#heroArt').innerHTML=capSVG('#c6ef3e','#16161a','#16161a');
+$('#mq').innerHTML=Array(12).fill('Gorras ✦ Lociones ✦ Relojes ✦ Envío a todo el país ✦').join(' ');
+$('#waShow').textContent='+'+WA_NUMBER.replace(/^(\d{2})(\d{3})(\d{3})(\d+)/,'$1 $2 $3 $4');
+document.addEventListener('pointermove',e=>{const s=$('#heroArt svg');if(!s)return;const x=(e.clientX/innerWidth-.5)*14,y=(e.clientY/innerHeight-.5)*10;s.style.transform=`rotate(${x/2}deg) translate(${x}px,${y}px)`});
+
+/* ---------- Catálogo ---------- */
+$('#chips').innerHTML=CATS.map(([k,l])=>`<button class="chip" data-c="${k}" aria-pressed="${k==='todo'}">${l}</button>`).join('');
+$('#chips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cat=b.dataset.c;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));renderGrid()};
+$('#q').oninput=renderGrid;$('#sort').onchange=renderGrid;
+
+function renderGrid(){
+  const q=$('#q').value.trim().toLowerCase(),s=$('#sort').value;
+  let list=P.filter(p=>(cat==='todo'||p.cat===cat)&&(p.name+' '+p.desc+' '+p.cat).toLowerCase().includes(q));
+  const pr=p=>priceOf(p,p.opts[sel[p.id]||0]);
+  if(s==='asc')list.sort((a,b)=>pr(a)-pr(b));if(s==='desc')list.sort((a,b)=>pr(b)-pr(a));
+  $('#grid').innerHTML=list.length?list.map((p,i)=>{
+    const si=sel[p.id]||0,o=p.opts[si],old=oldOf(p,o),isC=p.cat!=='lociones';
+    return `<article class="card" style="animation-delay:${i*50}ms" data-id="${p.id}">
+      <div class="art" style="--bgc:${p.bg}">${p.tag?`<span class="badge ${p.tag==='Nuevo'||p.tag==='Más vendido'?'n':''}">${p.tag}</span>`:''}${p.art(o)}</div>
+      <div class="info"><span class="cat">${p.cat}</span><h3>${p.name}</h3><p>${p.desc}</p>
+      <div class="opts" role="radiogroup" aria-label="Opciones de ${p.name}">${p.opts.map((x,j)=>isC
+        ?`<button class="sw" role="radio" aria-checked="${j===si}" aria-label="${x.l}" title="${x.l}" data-o="${j}" style="background:${x.sw}"></button>`
+        :`<button class="sz" role="radio" aria-checked="${j===si}" data-o="${j}">${x.l}</button>`).join('')}</div>
+      <div class="buy"><div class="price"><b>${money(priceOf(p,o))}</b>${old?`<s>${money(old)}</s>`:''}</div>
+      <button class="add" data-add aria-label="Agregar ${p.name} al carrito">+</button></div></div></article>`}).join('')
+    :'<p class="empty">No encontramos nada con esa búsqueda 🕵️</p>';
+}
+$('#grid').onclick=e=>{
+  const card=e.target.closest('.card');if(!card)return;const p=P.find(x=>x.id===card.dataset.id);
+  const ob=e.target.closest('[data-o]');
+  if(ob){sel[p.id]=+ob.dataset.o;const o=p.opts[sel[p.id]],old=oldOf(p,o);
+    card.querySelector('.art svg').outerHTML=p.art(o);
+    card.querySelectorAll('[data-o]').forEach(b=>b.setAttribute('aria-checked',b===ob));
+    card.querySelector('.price').innerHTML=`<b>${money(priceOf(p,o))}</b>${old?`<s>${money(old)}</s>`:''}`;return}
+  if(e.target.closest('[data-add]'))add(p,sel[p.id]||0);
+};
+
+/* ---------- Carrito ---------- */
+const save=()=>localStorage.setItem('n57cart',JSON.stringify(cart));
+function add(p,oi){
+  const o=p.opts[oi],key=p.id+'|'+o.l,f=cart.find(x=>x.key===key);
+  if(f)f.q++;else cart.push({key,id:p.id,oi,q:1});
+  save();renderCart();toast(`✔ ${p.name} (${o.l}) agregado`);
+  const b=$('#openCart');b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');
+}
+function lines(){return cart.map(c=>{const p=P.find(x=>x.id===c.id);if(!p)return null;const o=p.opts[c.oi];return{...c,p,o,price:priceOf(p,o)}}).filter(Boolean)}
+function renderCart(){
+  const L=lines(),total=L.reduce((s,l)=>s+l.price*l.q,0),n=L.reduce((s,l)=>s+l.q,0);
+  $('#count').textContent=n;$('#total').textContent=money(total);
+  $('#items').innerHTML=L.length?L.map(l=>`<div class="it" data-k="${l.key}">
+    <div class="th" style="--bgc:${l.p.bg}">${l.p.art(l.o)}</div>
+    <div><h4>${l.p.name}</h4><small>${l.o.l}</small>
+      <div class="qty"><button data-d="-1" aria-label="Quitar uno">−</button><span>${l.q}</span><button data-d="1" aria-label="Agregar uno">+</button><button class="rm" data-rm style="border:0;width:auto">Quitar</button></div></div>
+    <div class="pr">${money(l.price*l.q)}</div></div>`).join('')
+    :'<div class="vac"><b>🛒</b>Tu carrito está vacío.<br>¡Antójate de algo del catálogo!</div>';
+  const left=FREE_SHIP-total;
+  $('#shipTxt').textContent=!L.length?`Envío gratis desde ${money(FREE_SHIP)}`:left>0?`Te faltan ${money(left)} para envío gratis 🚚`:'🎉 ¡Tienes envío gratis!';
+  $('#shipBar').style.width=Math.min(100,total/FREE_SHIP*100)+'%';
+  buildWA(L,total);
+}
+function buildWA(L,total){
+  const a=$('#wa');
+  if(!L.length){a.setAttribute('aria-disabled','true');a.href='#';return}
+  a.removeAttribute('aria-disabled');
+  const name=$('#name').value.trim();
+  let m=`Hola ${BRAND} 👋${name?`, soy ${name}.`:''}\nQuiero hacer este pedido:\n\n`;
+  L.forEach(l=>{m+=`• ${l.q} x ${l.p.name} (${l.o.l}) — ${money(l.price*l.q)}\n`});
+  m+=`\nTotal: ${money(total)}${total>=FREE_SHIP?' (envío gratis)':''}\n¿Me confirman disponibilidad y forma de pago? 🙌`;
+  a.href=`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(m)}`;
+}
+$('#name').oninput=renderCart;
+$('#items').onclick=e=>{
+  const row=e.target.closest('.it');if(!row)return;const c=cart.find(x=>x.key===row.dataset.k);if(!c)return;
+  const d=e.target.closest('[data-d]');
+  if(d){c.q+=+d.dataset.d;if(c.q<1)cart=cart.filter(x=>x!==c)}
+  else if(e.target.closest('[data-rm]'))cart=cart.filter(x=>x!==c);
+  save();renderCart();
+};
+const open=v=>{$('#drawer').classList.toggle('on',v);$('#ov').classList.toggle('on',v);$('#drawer').setAttribute('aria-hidden',!v);document.body.classList.toggle('lock',v);if(v)$('#closeCart').focus()};
+$('#openCart').onclick=()=>open(true);$('#closeCart').onclick=()=>open(false);$('#ov').onclick=()=>open(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')open(false)});
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+
+/* ---------- Reveal on scroll (el contenido es visible por defecto) ---------- */
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.remove('pre');io.unobserve(x.target)}}),{threshold:.15});
+document.querySelectorAll('.rv').forEach(el=>{el.classList.add('pre');io.observe(el)});
+
+renderGrid();renderCart();
+</script>
+</body>
+</html>
