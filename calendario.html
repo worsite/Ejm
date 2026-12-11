@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendario</title>
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--muted:#6b7280;--accent:#2563eb;--line:#e5e7eb;--sun:#dc2626}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);font-family:system-ui,sans-serif;color:var(--ink);padding:16px}
+  .cal{width:100%;max-width:560px;background:var(--card);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.1);padding:20px}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+  h1{font-size:1.4rem;margin:0;text-transform:capitalize;flex:1;text-align:center}
+  button{border:0;background:var(--accent);color:#fff;border-radius:8px;padding:8px 14px;font-size:1rem;cursor:pointer}
+  button.ghost{background:#e0e7ff;color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dow{text-align:center;font-weight:600;font-size:.8rem;color:var(--muted);padding:6px 0}
+  .dow:last-child,.day.dom{color:var(--sun)}
+  .day{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);padding:4px;font-size:1rem;position:relative}
+  .day:hover{background:#eef2ff}
+  .day.out{visibility:hidden}
+  .day.dom{color:var(--sun)}
+  .day.hoy{background:var(--accent);color:#fff;font-weight:700}
+  .day.sel{outline:2px solid var(--accent)}
+  .day.has::after{content:"";position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#f59e0b}
+  .notes{margin-top:16px}
+  .notes h2{font-size:1rem;margin:0 0 8px}
+  .add{display:flex;gap:6px}
+  .add input{flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:1rem}
+  ul{list-style:none;padding:0;margin:10px 0 0}
+  li{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#f9fafb;border-radius:8px;margin-bottom:6px}
+  li button{background:none;color:var(--sun);padding:0 6px}
+</style>
+</head>
+<body>
+<div class="cal">
+  <header>
+    <button id="prev" aria-label="Mes anterior">‹</button>
+    <h1 id="titulo"></h1>
+    <button id="next" aria-label="Mes siguiente">›</button>
+    <button id="hoy" class="ghost">Hoy</button>
+  </header>
+  <div class="grid" id="dows"></div>
+  <div class="grid" id="dias"></div>
+  <div class="notes">
+    <h2 id="fechaSel"></h2>
+    <form class="add" id="form"><input id="txt" placeholder="Añadir evento o nota…" autocomplete="off"><button>Añadir</button></form>
+    <ul id="lista"></ul>
+  </div>
+</div>
+<script>
+const nombres=["L","M","X","J","V","S","D"];
+const hoy=new Date();
+let vista=new Date(hoy.getFullYear(),hoy.getMonth(),1);
+let sel=key(hoy);
+let datos=JSON.parse(localStorage.getItem("calendario")||"{}");
+function key(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function guardar(){localStorage.setItem("calendario",JSON.stringify(datos))}
+const $=id=>document.getElementById(id);
+$("dows").innerHTML=nombres.map(n=>`<div class="dow">${n}</div>`).join("");
+function render(){
+  $("titulo").textContent=vista.toLocaleDateString("es",{month:"long",year:"numeric"});
+  const y=vista.getFullYear(),m=vista.getMonth();
+  const offset=(new Date(y,m,1).getDay()+6)%7;
+  const total=new Date(y,m+1,0).getDate();
+  let h="";
+  for(let i=0;i<offset;i++)h+='<div class="day out"></div>';
+  for(let d=1;d<=total;d++){
+    const f=new Date(y,m,d),k=key(f);
+    const c=["day"];
+    if(f.getDay()===0)c.push("dom");
+    if(k===key(hoy))c.push("hoy");
+    if(k===sel)c.push("sel");
+    if((datos[k]||[]).length)c.push("has");
+    h+=`<button class="${c.join(" ")}" data-k="${k}">${d}</button>`;
+  }
+  $("dias").innerHTML=h;
+  const [sy,sm,sd]=sel.split("-").map(Number);
+  $("fechaSel").textContent=new Date(sy,sm-1,sd).toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("lista").innerHTML=(datos[sel]||[]).map((t,i)=>`<li><span></span><button data-i="${i}" aria-label="Borrar">✕</button></li>`).join("");
+  [...$("lista").children].forEach((li,i)=>li.firstChild.textContent=datos[sel][i]);
+}
+$("dias").onclick=e=>{const b=e.target.closest("[data-k]");if(b){sel=b.dataset.k;render()}};
+$("prev").onclick=()=>{vista=new Date(vista.getFullYear(),vista.getMonth()-1,1);render()};
+$("next").onclick=()=>{vista=new Date(vista.getFullYear(),vista.getMonth()+1,1);render()};
+$("hoy").onclick=()=>{vista=new Date(hoy.getFullYear(),hoy.getMonth(),1);sel=key(hoy);render()};
+$("form").onsubmit=e=>{e.preventDefault();const t=$("txt").value.trim();if(!t)return;(datos[sel]=datos[sel]||[]).push(t);$("txt").value="";guardar();render()};
+$("lista").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;datos[sel].splice(+b.dataset.i,1);if(!datos[sel].length)delete datos[sel];guardar();render()};
+render();
+</script>
+</body>
+</html>
