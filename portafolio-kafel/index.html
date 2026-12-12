@@ -1001,12 +1001,12 @@ var T = {
 
 
  'disc.demo':['Probar una demo interactiva','Try an interactive demo'],
- 'plans.pickHint':['Elige un plan para ver su precio, lo que incluye y ejemplos reales de catálogos que ya entregamos.','Choose a plan to see its price, what it includes and real examples of catalogs we have already delivered.'],
+ 'plans.pickHint':['Elige un plan para ver todo lo que incluye y ejemplos reales de catálogos que ya entregamos.','Choose a plan to see everything it includes and real examples of catalogs we have already delivered.'],
  'plans.step':['Paso 1 · Elige tu plan','Step 1 · Choose your plan'],
- 'plans.cta':['Ver precio y ejemplos','See price and examples'],'plans.selected':['Plan seleccionado','Selected plan'],
- 'plans.empty':['Selecciona un plan arriba y aquí aparecerán su precio, todo lo que incluye y los catálogos reales de ese plan.','Select a plan above and its price, everything it includes and the real catalogs of that plan will appear here.'],
+ 'plans.cta':['Ver qué incluye y ejemplos','See what’s included and examples'],
+ 'plans.empty':['Selecciona un plan arriba y aquí aparecerán todo lo que incluye y los catálogos reales de ese plan.','Select a plan above and everything it includes and the real catalogs of that plan will appear here.'],
  'plan.short.base':['Base','Base'],'plan.short.normal':['Normal','Standard'],'plan.short.premium':['Premium','Premium'],
- 'pd.once':['Pago único','One-time payment'],'pd.cop':['Pesos colombianos (COP)','Colombian pesos (COP)'],
+ 'pd.once':['Pago único','One-time payment'],
  'pd.includes':['Qué incluye este plan','What this plan includes'],'pd.examples':['Ejemplos reales de este plan','Real examples of this plan'],
  'wk.view':['Ver catálogo','View catalog'],
  'sub.always':['Siempre va con tu catálogo','Always comes with your catalog'],
@@ -1116,11 +1116,11 @@ var PROBLEMS = [
 ];
 
 var PLANS = [
-  { id:'base',    limit:'15', unit:'plan.unit.15', price:'$150.000',
+  { id:'base',    limit:'15', unit:'plan.unit.15',
     feats:[['pf.panel','pf.panel.d'],['pf.design']] },
-  { id:'normal',  limit:'60', unit:'plan.unit.60', price:'$330.000',
+  { id:'normal',  limit:'60', unit:'plan.unit.60', 
     feats:[['pf.panel','pf.panel.d'],['pf.comments'],['pf.offers'],['pf.videos'],['pf.design'],['pf.custom']] },
-  { id:'premium', limit:null, unit:'plan.unit.unl', price:'$700.000',
+  { id:'premium', limit:null, unit:'plan.unit.unl', 
     feats:[['pf.panelFull','pf.panelFull.d'],['pf.comments'],['pf.offers'],['pf.videos'],['pf.welcome'],['pf.orders'],['pf.designCustom'],['pf.control']] }
 ];
 
@@ -1248,8 +1248,8 @@ function renderPlans() {
   var works = WORKS.filter(function (w) { return w.plan === p.id; });
   body.innerHTML =
     '<article class="pdetail">' +
-      '<div class="pd-head"><div><span class="plan-name" style="font-size:.8125rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)">' + t('plan.' + p.id) + '</span>' +
-      '<div class="price">' + p.price + '</div><span class="price-sub">' + t('pd.once') + ' · ' + t('pd.cop') + '</span></div>' +
+      '<div class="pd-head"><div>' +
+      '<div class="price" style="font-size:clamp(1.75rem,1.2rem + 2.2vw,2.5rem)">' + t('plan.' + p.id) + '</div><span class="price-sub">' + t('pd.once') + '</span></div>' +
       '<div class="limit"><b>' + (p.limit || t('plan.unlimited')) + '</b><span>' + t(p.unit) + '</span></div></div>' +
       '<div class="pd-grid">' +
         '<div><h3>' + t('pd.includes') + '</h3>' + featList(p.feats) + '</div>' +

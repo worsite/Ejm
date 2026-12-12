@@ -14,7 +14,7 @@ Para presentar: botón de pantalla completa (arriba a la derecha) y flechas ← 
 | Catálogos reales (aparecen al elegir un plan) | `var WORKS = [ … ]` | `{ name, plan:'base'\|'normal'\|'premium', url, es, en }`. El nombre de la empresa no se traduce; `es`/`en` son la descripción. |
 | WhatsApp / correo del cierre | `var CONFIG = { whatsapp, email }` | WhatsApp solo con dígitos e indicativo (`573001234567`). Si queda vacío, el botón no aparece. |
 | Cualquier texto | `var T = { 'clave': [español, inglés] }` | Cada texto tiene sus dos idiomas lado a lado. |
-| Planes y precios del catálogo | `var PLANS` (`price`) + claves `pf.*` en `T` | Precios únicos en COP. |
+| Planes del catálogo | `var PLANS` + claves `pf.*` en `T` | Sin precios (los planes se muestran solo con sus características). |
 | Suscripciones mensuales | `var SUBS` (`price`) + claves `sub.*`/`sf.*` en `T` | Siempre visibles dentro del plan elegido (no son opcionales: garantizan ciberseguridad y mantenimiento). |
 
 ## Cómo se revela la información
