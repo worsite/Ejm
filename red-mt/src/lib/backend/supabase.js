@@ -19,6 +19,7 @@ function friendly(err) {
   if (/Invalid login credentials/i.test(msg)) return 'Teléfono o contraseña incorrectos.';
   if (/already registered|already been registered/i.test(msg)) return 'Ese teléfono ya tiene una cuenta. Inicia sesión.';
   if (/Password should be at least/i.test(msg)) return 'La contraseña debe tener al menos 8 caracteres.';
+  if (/weak_password/i.test(msg)) return 'La contraseña debe tener al menos 8 caracteres.';
   if (/rate_limited/i.test(msg)) return 'Estás enviando demasiado rápido. Espera un momento.';
   if (/profile_incomplete/i.test(msg)) return 'Completa tus datos de emergencia primero.';
   if (/alert_not_available/i.test(msg)) return 'Esta alerta ya no está disponible.';
@@ -44,10 +45,23 @@ export function createSupabaseBackend() {
     mode: 'supabase',
 
     auth: {
+      /** Restaura la sesión guardada en el dispositivo (no pide contraseña). */
       async getSession() {
-        const { data } = await sb.auth.getSession();
+        const { data, error } = await sb.auth.getSession();
+        // Sin red no podemos renovar el token, pero la sesión sigue guardada: no la tratamos como "sin sesión".
+        const stored = Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k));
+        if (!data.session && stored && (!navigator.onLine || /fetch|network|retryable/i.test(`${error?.name} ${error?.message}`))) {
+          throw new Error('Sin conexión: no pudimos verificar tu sesión. Revisa tu internet y reintenta.');
+        }
         uid = data.session?.user.id ?? null;
         return userFrom(data.session);
+      },
+      /** Cambia la contraseña con teléfono + código de recuperación (sin sesión). */
+      async resetPassword({ phone, code, password }) {
+        const { data, error } = await sb.rpc('reset_password_with_code', { p_phone: phone, p_code: code, p_new_password: password });
+        if (error) fail(error);
+        if (data === 'locked') fail('Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.');
+        if (data !== 'ok') fail('Teléfono o código de recuperación incorrectos.');
       },
       async signUp({ name, phone, password }) {
         const { data, error } = await sb.auth.signUp({
@@ -69,6 +83,12 @@ export function createSupabaseBackend() {
         return userFrom(data.session);
       },
       async signOut() { await sb.auth.signOut(); uid = null; },
+    },
+
+    recovery: {
+      /** Genera un código nuevo (el anterior deja de servir). Se muestra una sola vez. */
+      async generate() { return rpc('generate_recovery_code'); },
+      async confirm() { await rpc('confirm_recovery_saved'); },
     },
 
     profile: {

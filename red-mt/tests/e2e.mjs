@@ -13,6 +13,7 @@ let browser;
 const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let ok = 0;
+let recoveryCode = '';
 const step = async (name, fn) => { try { await fn(); ok++; console.log('  ✓', name); } catch (e) { console.error('  ✗', name, '\n   ', e.message); throw e; } };
 
 try {
@@ -79,6 +80,13 @@ try {
   await step('guarda datos y entra a la app con ubicación', async () => {
     await page.getByLabel('Teléfono para llamar en caso de emergencia').fill('3109998877');
     await page.getByRole('button', { name: 'Guardar y continuar' }).click();
+    await page.getByRole('heading', { name: 'Guarda tu código de recuperación' }).waitFor();
+    recoveryCode = (await page.locator('#recovery-code').innerText()).trim();
+    assert.match(recoveryCode, /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/);
+    assert.equal(await page.locator('#recovery-continue').isDisabled(), true, 'no se puede continuar sin confirmar que lo guardó');
+    await shot('02b-recovery');
+    await page.locator('#recovery-ack').check();
+    await page.locator('#recovery-continue').click();
     await page.locator('#panic').waitFor();
     await page.getByText(/Ubicación activa/).first().waitFor();
     await shot('03-home');
@@ -285,11 +293,71 @@ try {
     await page.locator('#panic').waitFor();
   });
 
+  await step('olvidé mi contraseña: un código incorrecto se rechaza', async () => {
+    await page.getByRole('button', { name: 'Perfil' }).click();
+    await page.locator('#logout').click();
+    await page.locator('#forgot').click();
+    await page.getByRole('heading', { name: 'Recuperar contraseña' }).waitFor();
+    await page.getByLabel('Tu número de celular').fill('3001234567');
+    await page.getByLabel('Código de recuperación').fill('AAAA-BBBB-CCCC-DDDD');
+    await page.getByLabel('Nueva contraseña').fill('nueva-clave-22');
+    await page.locator('#reset-submit').click();
+    await page.getByText('Teléfono o código de recuperación incorrectos').waitFor();
+    await page.getByLabel('Código de recuperación').fill('corto');
+    await page.locator('#reset-submit').click();
+    await page.getByText('El código tiene 16 caracteres').waitFor();
+  });
+
+  await step('con el código correcto cambia la contraseña, entra y pide un código nuevo', async () => {
+    await page.getByLabel('Código de recuperación').fill(recoveryCode.toLowerCase());
+    await page.locator('#reset-submit').click();
+    await page.getByRole('heading', { name: 'Guarda tu código de recuperación' }).waitFor();
+    const nuevo = (await page.locator('#recovery-code').innerText()).trim();
+    assert.notEqual(nuevo, recoveryCode, 'el código usado queda invalidado y se entrega uno nuevo');
+    recoveryCode = nuevo;
+    await page.locator('#recovery-ack').check();
+    await page.locator('#recovery-continue').click();
+    await page.locator('#panic').waitFor();
+  });
+
+  await step('la contraseña anterior ya no sirve; la nueva sí', async () => {
+    await page.getByRole('button', { name: 'Perfil' }).click();
+    await page.locator('#logout').click();
+    await page.getByLabel('Número de celular').waitFor();
+    assert.equal(await page.getByLabel('Número de celular').inputValue(), '3001234567', 'recuerda el último teléfono');
+    await page.getByLabel('Contraseña', { exact: true }).fill('clave-segura-1');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await page.getByText('Teléfono o contraseña incorrectos').waitFor();
+    await page.getByLabel('Contraseña', { exact: true }).fill('nueva-clave-22');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await page.locator('#panic').waitFor();
+  });
+
+  await step('ya registrado: otra pestaña del mismo dispositivo entra sin pedir contraseña', async () => {
+    const tab = await context.newPage();
+    await tab.goto(`http://localhost:${PORT}/`);
+    await tab.locator('#panic').waitFor();
+    assert.equal(await tab.getByLabel('Contraseña', { exact: true }).count(), 0, 'no pide contraseña');
+    await tab.close();
+  });
+
+  await step('perfil: generar un código de recuperación nuevo', async () => {
+    await page.getByRole('button', { name: 'Perfil' }).click();
+    await page.locator('#new-recovery').click();
+    await page.locator('#recovery-code').waitFor();
+    const c = (await page.locator('#recovery-code').innerText()).trim();
+    assert.notEqual(c, recoveryCode);
+    await page.locator('#recovery-ack').check();
+    await page.locator('#recovery-continue').click();
+    await page.getByText('Código de recuperación actualizado').waitFor();
+    await shot('13-profile-security');
+  });
+
   await step('sin permiso de ubicación se bloquea con pantalla explicativa', async () => {
     const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-CO' });
     const p2 = await ctx2.newPage();
     await p2.addInitScript(() => {
-      const u = { id: 'x', phone: '+573005550000', display_name: 'Sin GPS', pw: btoa('clave-segura-1'), alert_radius_km: 5, emergency_contact_phone: '+573001112222', blood_type: 'A+', age: 40, last_lat: null, last_lng: null, location_updated_at: null };
+      const u = { id: 'x', phone: '+573005550000', display_name: 'Sin GPS', pw: btoa('clave-segura-1'), alert_radius_km: 5, emergency_contact_phone: '+573001112222', blood_type: 'A+', age: 40, recovery_set: true, last_lat: null, last_lng: null, location_updated_at: null };
       localStorage.setItem('redmt_demo_users', JSON.stringify({ '+573005550000': u }));
       localStorage.setItem('redmt_demo_session', '+573005550000');
       Object.defineProperty(navigator, 'geolocation', { value: {

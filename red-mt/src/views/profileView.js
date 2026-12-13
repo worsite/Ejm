@@ -7,6 +7,7 @@ import { backend, isDemo } from '../lib/backend/index.js';
 import { BLOOD_TYPES } from '../lib/constants.js';
 import { prettyPhone, normalizePhone, PREFIXES } from '../lib/phone.js';
 import { phoneField } from './fields.js';
+import { showNewRecoverySheet } from './recovery.js';
 
 export function profileView({ getProfile, setProfile, loc, onSignOut }) {
   const p = getProfile();
@@ -100,6 +101,10 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
       h('div', { class: 'row between' }, h('div', null, h('p', { class: 'h2' }, p.display_name), h('p', { class: 'small muted' }, prettyPhone(p.phone))), locChip())),
     h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'Mis datos'), h('div', { class: 'card' }, form)),
     h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'Estado del sistema'), h('div', { class: 'card' }, diag)),
+    h('section', { class: 'card stack' },
+      h('h2', { class: 'section-title' }, 'Seguridad'),
+      h('p', { class: 'small muted' }, 'Tu sesión queda guardada en este dispositivo: no tendrás que poner la contraseña cada vez. Si pierdes tu código de recuperación, genera uno nuevo (el anterior dejará de servir).'),
+      h('button', { type: 'button', class: 'btn ghost block', id: 'new-recovery', onClick: showNewRecoverySheet }, icon('shieldcheck', 20), 'Generar nuevo código de recuperación')),
     isDemo && h('section', { class: 'card stack' },
       h('h2', { class: 'section-title' }, 'Herramientas de demo'),
       h('p', { class: 'small muted' }, 'Para ver cómo se siente una alerta cercana sin necesitar a otra persona.'),

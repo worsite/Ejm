@@ -16,6 +16,7 @@ import { locationGateView } from './views/locationGate.js';
 import { alertsView } from './views/alertsView.js';
 import { radioView } from './views/radioView.js';
 import { profileView } from './views/profileView.js';
+import { recoveryView } from './views/recovery.js';
 
 const app = document.getElementById('app');
 
@@ -116,6 +117,9 @@ function route() {
   if (!ctx.profile.profile_completed) {
     return mount(onboardingView({ profile: ctx.profile, onDone: (p) => { ctx.profile = p; route(); } }));
   }
+  if (!ctx.profile.recovery_set) {
+    return mount(recoveryView({ onDone: () => { ctx.profile = { ...ctx.profile, recovery_set: true }; route(); } }));
+  }
   const located = loc.state.status === 'granted' && Boolean(loc.state.pos);
   wasLocated = located;
   if (!located) {
@@ -133,6 +137,7 @@ function route() {
 
 async function onAuthed(user) {
   ctx.user = user;
+  navigator.storage?.persist?.().catch(() => {});   // pide al navegador no borrar la sesión guardada
   try { await loadProfile(); } catch (e) { toast(e.message, 'danger'); }
   loc.check();
   route();

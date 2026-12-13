@@ -546,6 +546,136 @@ revoke all on function public.purge_old_radio_messages() from public, anon, auth
 
 
 -- -----------------------------------------------------------------------------
+-- 6b. Recuperación de contraseña con código de respaldo
+-- -----------------------------------------------------------------------------
+-- El login usa un correo técnico (no del usuario) y no hay SMS, así que la
+-- recuperación se hace con un CÓDIGO que la persona guarda al registrarse.
+-- En la base solo se guarda su hash (bcrypt). Se usa una sola vez.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+
+alter table public.profiles
+  add column if not exists recovery_set boolean not null default false;
+
+create table if not exists public.recovery_codes (
+  user_id         uuid primary key references auth.users (id) on delete cascade,
+  code_hash       text not null,
+  failed_attempts integer not null default 0,
+  locked_until    timestamptz,
+  created_at      timestamptz not null default now()
+);
+alter table public.recovery_codes enable row level security;   -- sin políticas: nadie la lee desde la API
+revoke all on public.recovery_codes from anon, authenticated;
+
+-- Genera un código nuevo (reemplaza el anterior) y lo devuelve UNA vez, en claro.
+create or replace function public.generate_recovery_code()
+returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_uid      uuid := auth.uid();
+  v_alphabet text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   -- sin 0/O/1/I/L
+  v_bytes    bytea := extensions.gen_random_bytes(16);
+  v_raw      text := '';
+  v_code     text := '';
+  i          integer;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  for i in 1..16 loop
+    v_raw := v_raw || substr(v_alphabet, (get_byte(v_bytes, i - 1) % 31) + 1, 1);
+  end loop;
+  v_code := substr(v_raw, 1, 4) || '-' || substr(v_raw, 5, 4) || '-' || substr(v_raw, 9, 4) || '-' || substr(v_raw, 13, 4);
+
+  insert into public.recovery_codes (user_id, code_hash)
+  values (v_uid, extensions.crypt(v_raw, extensions.gen_salt('bf', 10)))
+  on conflict (user_id) do update
+    set code_hash = excluded.code_hash, failed_attempts = 0, locked_until = null, created_at = now();
+
+  update public.profiles set recovery_set = false where id = v_uid;   -- hasta que confirme que lo guardó
+  return v_code;
+end;
+$$;
+
+-- La persona confirma que guardó el código.
+create or replace function public.confirm_recovery_saved()
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  update public.profiles set recovery_set = true
+   where id = auth.uid() and exists (select 1 from public.recovery_codes where user_id = auth.uid());
+end;
+$$;
+
+-- Cambia la contraseña con teléfono + código. Se puede llamar SIN sesión.
+-- Devuelve 'ok' | 'invalid' | 'locked' (no revela si el teléfono existe).
+-- 5 fallos seguidos bloquean 15 minutos. Al usarse, el código se invalida y se cierran las sesiones.
+create or replace function public.reset_password_with_code(
+  p_phone text, p_code text, p_new_password text
+) returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_user uuid;
+  v_rec  public.recovery_codes%rowtype;
+  v_norm text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if char_length(coalesce(p_new_password, '')) < 8 then
+    raise exception 'weak_password' using errcode = '22023';
+  end if;
+
+  select id into v_user from public.profiles where phone = p_phone;
+  if v_user is not null then
+    select * into v_rec from public.recovery_codes where user_id = v_user for update;
+  end if;
+
+  if v_user is null or v_rec.user_id is null then
+    perform extensions.crypt('relleno', extensions.gen_salt('bf', 10));   -- tiempo similar
+    return 'invalid';
+  end if;
+
+  if v_rec.locked_until is not null and v_rec.locked_until > now() then
+    return 'locked';
+  end if;
+
+  if length(v_norm) <> 16 or v_rec.code_hash <> extensions.crypt(v_norm, v_rec.code_hash) then
+    update public.recovery_codes
+       set failed_attempts = case when failed_attempts + 1 >= 5 then 0 else failed_attempts + 1 end,
+           locked_until    = case when failed_attempts + 1 >= 5 then now() + interval '15 minutes' else locked_until end
+     where user_id = v_user;
+    return 'invalid';
+  end if;
+
+  update auth.users
+     set encrypted_password = extensions.crypt(p_new_password, extensions.gen_salt('bf', 10)),
+         updated_at = now()
+   where id = v_user;
+
+  begin
+    delete from auth.sessions where user_id = v_user;   -- cierra sesiones abiertas
+  exception when undefined_table then null;
+  end;
+
+  delete from public.recovery_codes where user_id = v_user;
+  update public.profiles set recovery_set = false where id = v_user;   -- pedirá un código nuevo al entrar
+  return 'ok';
+end;
+$$;
+
+revoke all on function public.generate_recovery_code() from public, anon;
+revoke all on function public.confirm_recovery_saved() from public, anon;
+revoke all on function public.reset_password_with_code(text, text, text) from public;
+grant execute on function public.generate_recovery_code() to authenticated;
+grant execute on function public.confirm_recovery_saved() to authenticated;
+grant execute on function public.reset_password_with_code(text, text, text) to anon, authenticated;
+
+
+-- -----------------------------------------------------------------------------
 -- 7. Realtime: la app se entera al instante de alertas y mensajes nuevos
 -- -----------------------------------------------------------------------------
 do $$

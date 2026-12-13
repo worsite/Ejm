@@ -18,7 +18,8 @@ export function createDemoBackend() {
   const saveUser = (u) => { const all = users(); all[u.phone] = u; write(K.users, all); return u; };
   const current = () => users()[me];
   const profileCompleted = (u) => Boolean(u.emergency_contact_phone && u.blood_type && u.age);
-  const withCompleted = (u) => ({ ...u, profile_completed: profileCompleted(u) });
+  const withCompleted = (u) => ({ ...u, profile_completed: profileCompleted(u), recovery_set: Boolean(u.recovery_set) });
+  const normCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   const notifyAlerts = () => { alertSubs.forEach((cb) => cb()); bus?.postMessage({ t: 'alerts' }); };
 
   bus && (bus.onmessage = (e) => {
@@ -56,6 +57,30 @@ export function createDemoBackend() {
         return { id: u.id, phone };
       },
       async signOut() { me = null; localStorage.removeItem(K.session); },
+      async resetPassword({ phone, code, password }) {
+        if (password.length < 8) fail('La contraseña debe tener al menos 8 caracteres.');
+        const u = users()[phone];
+        if (u && u.recovery_locked_until > Date.now()) fail('Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.');
+        if (!u || !u.recovery_hash || u.recovery_hash !== btoa(normCode(code))) {
+          if (u && u.recovery_hash) {
+            const f = (u.recovery_fails || 0) + 1;
+            saveUser({ ...u, recovery_fails: f >= 5 ? 0 : f, recovery_locked_until: f >= 5 ? Date.now() + 15 * 60_000 : 0 });
+          }
+          fail('Teléfono o código de recuperación incorrectos.');
+        }
+        saveUser({ ...u, pw: btoa(password), recovery_hash: null, recovery_set: false, recovery_fails: 0 });
+      },
+    },
+
+    recovery: {
+      async generate() {
+        const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        const raw = [...bytes].map((b) => alphabet[b % 31]).join('');
+        saveUser({ ...current(), recovery_hash: btoa(raw), recovery_set: false, recovery_fails: 0 });
+        return raw.match(/.{4}/g).join('-');
+      },
+      async confirm() { saveUser({ ...current(), recovery_set: true }); },
     },
 
     profile: {

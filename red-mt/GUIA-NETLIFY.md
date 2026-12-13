@@ -22,7 +22,7 @@ La app convierte el celular en un correo para el login con contraseña de Supaba
 2. Ese buzón nunca recibe nada si "Confirm email" está apagado; es solo un identificador válido. Cada celular queda como `redmtapp+57300…@gmail.com`.
 3. Lo configuras en Netlify (paso 2.3) como `VITE_AUTH_EMAIL_BASE`.
 
-> Si ya ejecutaste el SQL antes, **vuelve a ejecutar `schema.sql` completo** (es seguro): se actualizaron las funciones de alertas y se agregaron columnas para nombre/sangre y audio.
+> Si ya ejecutaste el SQL antes, **vuelve a ejecutar `schema.sql` completo** (es seguro): se actualizaron las funciones de alertas, se agregaron columnas para nombre/sangre y audio, y se añadió la recuperación de contraseña.
 
 ## Paso 2 · Netlify (publicar la app)
 
@@ -62,7 +62,9 @@ Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar t
 | 6 | A: **Ya estoy a salvo** | La alerta desaparece en B |
 | 7 | Radio: ambos en **General**, activar *Escuchar en vivo*. A mantiene pulsado y habla | B oye la voz sola, sin tocar nada |
 | 8 | B cambia a **Emergencias**; A habla en **Movilidad** | B **no** lo oye. Con B en **General**, sí |
-| 9 | Subir el radio en *Perfil* a 1 km y alejar a B | B deja de recibir alertas de A |
+| 9 | En un celular: cerrar sesión → *¿Olvidaste tu contraseña?* → celular + el código guardado + contraseña nueva | Entra con la nueva y te entrega un código nuevo. El código viejo ya no sirve |
+| 10 | Cerrar la app por completo y abrirla otra vez | Entra directo, **sin pedir contraseña** |
+| 11 | Subir el radio en *Perfil* a 1 km y alejar a B | B deja de recibir alertas de A |
 
 ### Si algo falla
 
@@ -75,6 +77,10 @@ Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar t
 | Sin sonido en iPhone | Toca la pantalla una vez; quita el modo silencio; sube el volumen |
 | B no recibe la alerta de A | Alguno no tiene la app abierta, o están fuera del radio, o la ubicación tiene más de 30 min |
 | La voz no se oye en B | B no activó *Escuchar en vivo*, o está en otro canal |
+
+## Sesión guardada
+
+Una vez que entras, el dispositivo recuerda tu sesión y no pide la contraseña, salvo que pulses *Cerrar sesión*. En iPhone, Safari puede borrar datos de sitios que no abres en ~7 días; **instalar la app en la pantalla de inicio** evita eso.
 
 ## Importante sobre las alertas con la pantalla apagada
 
