@@ -1,6 +1,6 @@
 // Conexión a Supabase: Project Settings > API
 // Usa SOLO la "anon public key" (nunca la service_role).
 window.MT_CONFIG = {
-  SUPABASE_URL: "https://TU-PROYECTO.supabase.co",
-  SUPABASE_ANON_KEY: "TU-ANON-KEY"
+  SUPABASE_URL: "https://ztwuuylnsjqwryreijlm.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_HEIJEHbyGgQoEMy3xEzJ5Q_pTpG34Tt"
 };
