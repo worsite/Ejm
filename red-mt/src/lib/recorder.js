@@ -14,7 +14,7 @@ function pickMime() {
  * El micrófono se libera siempre al terminar (privacidad: no queda abierto).
  * Lanza Error con `code`: 'denied' | 'unsupported' | 'busy'.
  */
-export async function startRecording() {
+export async function startRecording({ onLevel } = {}) {
   if (!recordingSupported()) { const e = new Error('unsupported'); e.code = 'unsupported'; throw e; }
   let stream;
   try {
@@ -28,7 +28,21 @@ export async function startRecording() {
   const chunks = [];
   const t0 = performance.now();
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-  const release = () => stream.getTracks().forEach((t) => t.stop());
+  // Medidor de nivel (retroalimentación visual: se ve que el micrófono te escucha).
+  let meter = null; let actx = null;
+  try {
+    const C = window.AudioContext || window.webkitAudioContext;
+    actx = new C();
+    const an = actx.createAnalyser(); an.fftSize = 256;
+    actx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    meter = setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (const v of buf) sum += ((v - 128) / 128) ** 2;
+      onLevel && onLevel(Math.min(1, Math.sqrt(sum / buf.length) * 4));
+    }, 90);
+  } catch { /* sin medidor: no es crítico */ }
+  const release = () => { clearInterval(meter); actx && actx.close().catch(() => {}); stream.getTracks().forEach((t) => t.stop()); };
   rec.start(250);
 
   return {

@@ -1,0 +1,68 @@
+# Guía: de cero a probar Red MT con dos celulares
+
+Tiempo estimado: 20–30 minutos. Necesitas: cuenta de GitHub (ya la tienes), y cuentas gratis en Supabase y Netlify.
+
+## Paso 1 · Supabase (la base de datos)
+
+1. Entra a <https://supabase.com> → **New project**. Ponle nombre `red-mt`, elige una contraseña de base de datos (guárdala) y la región más cercana a tu ciudad.
+2. Espera 1–2 min a que termine de crearse.
+3. Menú izquierdo **SQL Editor → New query**. Abre `red-mt/supabase/schema.sql`, copia TODO, pégalo y pulsa **Run**. Debe decir *Success*.
+4. **Authentication → Sign In / Providers → Email**: apaga **Confirm email** y guarda.
+5. **Project Settings → API**. Copia dos valores (los usarás en el paso 3):
+   - **Project URL** (`https://xxxx.supabase.co`)
+   - **anon public** key  ← esta sí. **Nunca** uses la `service_role`.
+6. Verifica el tiempo real: **Database → Publications → supabase_realtime** debe listar `emergency_alerts`, `alert_responses` y `radio_messages` (el SQL ya los agrega).
+
+## Paso 2 · Netlify (publicar la app)
+
+1. Entra a <https://app.netlify.com> → **Add new site → Import an existing project → GitHub** y autoriza el repositorio `worsite/ejm`.
+2. Configura:
+   | Campo | Valor |
+   |---|---|
+   | Branch to deploy | `claude/amazing-keller-t9j5vb` (o `main` si ya lo uniste) |
+   | **Base directory** | `red-mt` |
+   | Build command | `npm run build` |
+   | Publish directory | `dist` (si usas Base directory, Netlify lo toma como `red-mt/dist`) |
+3. Antes de desplegar, abre **Add environment variables** y crea:
+   - `VITE_SUPABASE_URL` = tu Project URL
+   - `VITE_SUPABASE_ANON_KEY` = tu clave anon
+4. **Deploy**. Al terminar te da una URL `https://algo.netlify.app` (con HTTPS, imprescindible para ubicación y micrófono).
+
+> Si cambias las variables después, hay que ir a **Deploys → Trigger deploy → Clear cache and deploy site**: Vite las incrusta al compilar.
+
+## Paso 3 · Instalar en los celulares
+
+- Abre la URL en **Chrome (Android)** o **Safari (iPhone)**.
+- Android: menú ⋮ → *Instalar app*. iPhone: botón Compartir → *Añadir a pantalla de inicio*.
+- Usa **dos celulares** (o un celular + un computador) con **cuentas distintas**.
+
+## Paso 4 · Plan de pruebas (en este orden)
+
+Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar todo en verde (Servidor, HTTPS, Ubicación, Micrófono, Sonido). Pulsa *Probar* en sonido: debe sonar la sirena.
+
+| # | Prueba | Resultado esperado |
+|---|---|---|
+| 1 | Celular A: crear cuenta, llenar datos, permitir ubicación | Entra a la app y ve el mapa con su punto azul |
+| 2 | Celular B: igual, con otro número | Igual |
+| 3 | Ambos físicamente cerca (< 5 km), con la app abierta | Chip arriba dice **En línea** |
+| 4 | A: botón EMERGENCIA → *Robo* → esperar 5 s | B oye la sirena, ve el aviso rojo y la alerta en lista y mapa |
+| 5 | B: **Voy en camino** | A ve "1 persona va en camino" |
+| 6 | A: **Ya estoy a salvo** | La alerta desaparece en B |
+| 7 | Radio: ambos en **General**, activar *Escuchar en vivo*. A mantiene pulsado y habla | B oye la voz sola, sin tocar nada |
+| 8 | B cambia a **Emergencias**; A habla en **Movilidad** | B **no** lo oye. Con B en **General**, sí |
+| 9 | Subir el radio en *Perfil* a 1 km y alejar a B | B deja de recibir alertas de A |
+
+### Si algo falla
+
+| Síntoma | Causa probable |
+|---|---|
+| "Tu proyecto exige confirmar el correo" | Falta apagar *Confirm email* (Paso 1.4) |
+| Chip "Reconectando…" permanente | Realtime sin tablas (Paso 1.6) o URL/clave mal copiadas |
+| No pide ubicación / micrófono | Estás en `http://` o en un archivo local; usa la URL de Netlify |
+| Sin sonido en iPhone | Toca la pantalla una vez; quita el modo silencio; sube el volumen |
+| B no recibe la alerta de A | Alguno no tiene la app abierta, o están fuera del radio, o la ubicación tiene más de 30 min |
+| La voz no se oye en B | B no activó *Escuchar en vivo*, o está en otro canal |
+
+## Importante sobre las alertas con la pantalla apagada
+
+Esta beta **solo avisa con la app abierta** (puede estar en segundo plano en Android, pero iOS suele suspenderla). Mientras escuchas en vivo se mantiene la pantalla encendida. El siguiente paso del producto son las **notificaciones push**.

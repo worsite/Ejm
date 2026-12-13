@@ -53,20 +53,3 @@ export const alerts = {
     state.items = []; state.loaded = false;
   },
 };
-
-// Aviso sonoro corto (no depende de archivos externos).
-export function beep() {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new Ctx();
-    [0, 0.22].forEach((t) => {
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      o.type = 'square'; o.frequency.value = t ? 660 : 880;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.18);
-      o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
-    });
-    setTimeout(() => ctx.close(), 800);
-  } catch { /* sin audio disponible */ }
-}

@@ -2,6 +2,7 @@
 // Todas las reglas de seguridad viven en supabase/schema.sql, no aquí.
 import { createClient } from '@supabase/supabase-js';
 import { phoneToAuthEmail } from '../phone.js';
+import { connection } from '../connection.js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -95,8 +96,8 @@ export function createSupabaseBackend() {
         const ch = sb.channel('redmt-alerts-' + uid)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'emergency_alerts' }, () => cb())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'alert_responses' }, () => cb())
-          .subscribe();
-        return () => sb.removeChannel(ch);
+          .subscribe((status) => { connection.setChannel('alerts', status === 'SUBSCRIBED'); if (status === 'SUBSCRIBED') cb(); });
+        return () => { connection.dropChannel('alerts'); sb.removeChannel(ch); };
       },
     },
 
@@ -127,8 +128,8 @@ export function createSupabaseBackend() {
       subscribe(cb) {
         const ch = sb.channel('redmt-radio-' + uid)
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'radio_messages' }, (p) => cb(p.new))
-          .subscribe();
-        return () => sb.removeChannel(ch);
+          .subscribe((status) => connection.setChannel('radio', status === 'SUBSCRIBED'));
+        return () => { connection.dropChannel('radio'); sb.removeChannel(ch); };
       },
     },
   };

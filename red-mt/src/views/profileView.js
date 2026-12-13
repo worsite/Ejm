@@ -1,4 +1,8 @@
-import { h, icon, toast } from '../lib/dom.js';
+import { h, icon, toast, setChildren } from '../lib/dom.js';
+import { connection } from '../lib/connection.js';
+import { radio } from '../lib/radio.js';
+import { sound, playAlertSound, audioState, unlockAudio } from '../lib/sound.js';
+import { notificationStatus, enableNotifications } from '../lib/notify.js';
 import { backend, isDemo } from '../lib/backend/index.js';
 import { BLOOD_TYPES } from '../lib/constants.js';
 import { prettyPhone, normalizePhone, PREFIXES } from '../lib/phone.js';
@@ -52,6 +56,38 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
       radius, h('p', { class: 'hint' }, 'Recibirás alertas de emergencias dentro de este radio.')),
     err, save);
 
+  // ---------- Diagnóstico: todo lo que necesita la app para funcionar ----------
+  const diag = h('div', { class: 'stack', id: 'diag' });
+  function row(label, ok, detail, action) {
+    return h('div', { class: 'diag-row' },
+      h('span', { class: `dot ${ok === true ? 'ok' : ok === false ? 'bad' : 'warn'}`, 'aria-hidden': 'true' }),
+      h('div', { class: 'grow' }, h('p', { style: 'font-weight:600' }, label), h('p', { class: 'xs muted' }, detail)),
+      ok === true ? h('span', { class: 'sr-only' }, 'Correcto') : ok === false ? h('span', { class: 'sr-only' }, 'Con problemas') : null,
+      action);
+  }
+  function paintDiag() {
+    const pos = loc.state.pos;
+    const conn = connection.status();
+    const mic = radio.state.mic;
+    const notif = notificationStatus();
+    setChildren(diag,
+      row('Servidor', isDemo ? null : conn === 'online', isDemo ? 'Modo demo (sin Supabase): nadie más puede oírte ni verte.' : conn === 'online' ? 'Conectado a Supabase en tiempo real.' : conn === 'connecting' ? 'Reconectando…' : 'Sin internet.'),
+      row('Conexión segura (HTTPS)', window.isSecureContext, window.isSecureContext ? 'Ubicación y micrófono disponibles.' : 'Sin HTTPS el navegador bloquea ubicación y micrófono.'),
+      row('Ubicación', loc.state.status === 'granted' && Boolean(pos), pos ? `Activa · ±${Math.round(pos.accuracy || 0)} m` : 'Sin señal o sin permiso.'),
+      row('Micrófono', mic === 'granted', mic === 'granted' ? 'Permitido.' : mic === 'denied' ? 'Bloqueado en el navegador.' : mic === 'unsupported' ? 'No compatible con este navegador.' : 'Falta dar permiso.',
+        mic !== 'granted' && mic !== 'denied' && mic !== 'unsupported' ? h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-mic', onClick: () => radio.enableMic() }, 'Permitir') : null),
+      row('Sonido de alerta', sound.enabled ? (audioState() === 'running' ? true : null) : null, sound.enabled ? 'Activado. Pulsa Probar para oír la sirena.' : 'Silenciado.',
+        h('div', { class: 'row' },
+          h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-sound', onClick: () => { unlockAudio(); const ok = playAlertSound({ force: true }); if (!ok) toast('Si no oyes nada, sube el volumen o quita el modo silencio.'); paintDiag(); } }, 'Probar'),
+          h('button', { type: 'button', class: 'btn ghost sm', role: 'switch', 'aria-checked': String(sound.enabled), 'aria-label': 'Sonido de alerta', onClick: () => { sound.enabled = !sound.enabled; paintDiag(); } }, sound.enabled ? 'Sí' : 'No'))),
+      row('Avisos en pantalla', notif === 'granted', notif === 'granted' ? 'Activos cuando la app queda en segundo plano.' : notif === 'denied' ? 'Bloqueados en el navegador.' : notif === 'unsupported' ? 'No compatible.' : 'Para ver alertas con la pantalla apagada (la app debe seguir abierta).',
+        notif === 'default' ? h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-notif', onClick: async () => { await enableNotifications(); paintDiag(); } }, 'Activar') : null),
+    );
+  }
+  paintDiag();
+  const offs = [loc.subscribe(paintDiag), connection.subscribe(paintDiag), radio.subscribe(paintDiag)];
+  radio.checkMic();
+
   const locChip = () => {
     const s = loc.state.status;
     return s === 'granted'
@@ -63,6 +99,7 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
     h('div', { class: 'card stack' },
       h('div', { class: 'row between' }, h('div', null, h('p', { class: 'h2' }, p.display_name), h('p', { class: 'small muted' }, prettyPhone(p.phone))), locChip())),
     h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'Mis datos'), h('div', { class: 'card' }, form)),
+    h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'Estado del sistema'), h('div', { class: 'card' }, diag)),
     isDemo && h('section', { class: 'card stack' },
       h('h2', { class: 'section-title' }, 'Herramientas de demo'),
       h('p', { class: 'small muted' }, 'Para ver cómo se siente una alerta cercana sin necesitar a otra persona.'),
@@ -73,5 +110,5 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
       h('p', { class: 'xs muted' }, 'Red MT no reemplaza a las líneas oficiales de emergencia. Tus datos médicos y de contacto solo los ves tú.'),
       h('button', { type: 'button', class: 'btn ghost block danger-text', id: 'logout', onClick: onSignOut }, icon('logout', 20), 'Cerrar sesión')),
   );
-  return { el: root };
+  return { el: root, destroy() { offs.forEach((f) => f()); } };
 }

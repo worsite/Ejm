@@ -64,6 +64,13 @@ export function radioView({ myId }) {
         h('div', null, h('p', { style: 'font-weight:700', id: 'live-label' }, 'Escuchar en vivo'),
           h('p', { class: 'xs muted' }, s.live ? 'Los mensajes nuevos suenan automáticamente.' : 'Actívalo para oír los mensajes al llegar.')),
         h('button', { type: 'button', role: 'switch', 'aria-checked': String(s.live), 'aria-labelledby': 'live-label', onClick: () => radio.setLive(!s.live) })),
+      supported && s.mic !== 'granted' && h('div', { class: 'card stack', id: 'mic-card' },
+        h('div', { class: 'row' }, icon('mic', 24), h('div', null,
+          h('p', { style: 'font-weight:700' }, s.mic === 'denied' ? 'El micrófono está bloqueado' : 'Activa tu micrófono'),
+          h('p', { class: 'small muted' }, s.mic === 'denied'
+            ? 'Entra a los permisos del navegador (candado junto a la dirección → Micrófono → Permitir) y vuelve aquí.'
+            : 'Lo necesitas para hablar por la radio. Solo se abre mientras mantienes pulsado.'))),
+        s.mic !== 'denied' && h('button', { type: 'button', class: 'btn block', id: 'enable-mic', onClick: () => radio.enableMic() }, icon('mic', 20), 'Permitir micrófono')),
       supported
         ? h('div', { class: 'ptt-wrap' }, pttNode)
         : h('div', { class: 'error', role: 'alert' }, 'Este navegador no puede grabar audio. Prueba con Chrome o Safari actualizados.'),
@@ -79,6 +86,7 @@ export function radioView({ myId }) {
   const off = radio.subscribe(() => {
     // Mientras hablas, actualiza solo el estado visual del botón sin recrearlo.
     if (radio.state.talking && ptt) {
+      ptt.style.setProperty('--lvl', radio.state.level.toFixed(2));
       ptt.classList.add('live'); ptt.setAttribute('aria-pressed', 'true');
       ptt.childNodes[1].textContent = 'Hablando…';
       return;

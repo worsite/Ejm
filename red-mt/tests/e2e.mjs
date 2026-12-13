@@ -24,6 +24,14 @@ try {
     geolocation: { latitude: 6.2442, longitude: -75.5812, accuracy: 15 },
     permissions: ['geolocation', 'microphone'], locale: 'es-CO',
   });
+  // Espías: cuántas veces se reproduce audio y cuántos osciladores (sirena) se crean.
+  await context.addInitScript(() => {
+    window.__plays = []; window.__osc = 0;
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { window.__plays.push(String(this.src).slice(0, 30)); return play.call(this); };
+    const AC = window.AudioContext;
+    window.AudioContext = class extends AC { createOscillator() { window.__osc++; return super.createOscillator(); } };
+  });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -109,6 +117,7 @@ try {
     await page.locator('#demo-sim').click();
     await page.getByRole('button', { name: 'Alertas' }).click();
     await page.getByText('Accidente').first().waitFor();
+    assert.ok(await page.evaluate(() => window.__osc) >= 6, 'debe sonar la sirena al llegar la alerta');
     const card = page.locator('article', { hasText: 'Vecina (demo)' });
     await card.getByRole('button', { name: 'Voy en camino' }).click();
     await card.getByText('1 persona va en camino').waitFor();
@@ -116,12 +125,23 @@ try {
     await shot('07-nearby');
   });
 
-  await step('vista de mapa renderiza marcadores', async () => {
-    await page.getByRole('button', { name: 'Mapa' }).click();
-    await page.locator('.leaflet-marker-icon').first().waitFor();
-    assert.ok((await page.locator('.leaflet-marker-icon').count()) >= 2);
+  await step('mapa siempre visible con mi ubicación, radio y alertas', async () => {
+    await page.locator('.leaflet-marker-icon .pin.me').waitFor();
+    assert.ok((await page.locator('.leaflet-marker-icon').count()) >= 2, 'yo + alerta');
+    assert.ok(await page.locator('path.leaflet-interactive, .leaflet-overlay-pane path').count() >= 1, 'círculo de radio');
+    await page.locator('#recenter').click();
     await shot('08-map');
-    await page.getByRole('button', { name: 'Lista' }).click();
+  });
+
+  await step('diagnóstico: servidor, HTTPS, ubicación, micrófono y sonido', async () => {
+    await page.getByRole('button', { name: 'Perfil' }).click();
+    await page.locator('#diag').waitFor();
+    const t = await page.locator('#diag').innerText();
+    for (const k of ['Servidor', 'Conexión segura', 'Ubicación', 'Micrófono', 'Sonido de alerta', 'Avisos en pantalla']) assert.match(t, new RegExp(k));
+    await page.locator('#diag-sound').click();   // reproduce la sirena sin errores
+    await page.locator('#diag').getByText('Permitido.').waitFor();
+    await shot('08b-diag');
+    await page.getByRole('button', { name: 'Alertas' }).click();
   });
 
   await step('radio: canales, hablar y reproducir', async () => {
@@ -129,6 +149,7 @@ try {
     await shot('09-radio');
     await page.getByRole('button', { name: 'Movilidad' }).click();
     await page.getByText('Estado del tránsito').waitFor();
+    assert.equal(await page.locator('#mic-card').count(), 0, 'micrófono ya permitido: sin tarjeta de aviso');
     const ptt = page.locator('#ptt');
     const box = await ptt.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -143,12 +164,38 @@ try {
     await page.getByRole('button', { name: 'Escuchar mensaje de Miguel' }).waitFor();
   });
 
+  await step('radio: otro usuario habla y lo escucho en vivo (canal General)', async () => {
+    await page.getByRole('button', { name: 'General' }).click();
+    await page.getByRole('switch', { name: 'Escuchar en vivo' }).click();
+    const before = await page.evaluate(() => window.__plays.length);
+    // Otra pestaña del mismo navegador hace de "otro celular" transmitiendo en Movilidad.
+    const other = await context.newPage();
+    await other.goto(`http://localhost:${PORT}/`);
+    await other.evaluate(() => {
+      const wav = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+      new BroadcastChannel('redmt-demo').postMessage({ t: 'radio', msg: { id: 'x1', user_id: 'otro', sender_name: 'Camila', channel: 'movilidad', duration_ms: 2000, created_at: new Date().toISOString(), _data: wav } });
+    });
+    await page.getByText('Camila').waitFor();
+    await page.waitForFunction((n) => window.__plays.length > n, before);
+    await other.close();
+    // En un canal que no es el suyo, no se escucha.
+    await page.getByRole('button', { name: 'Emergencias' }).click();
+    const n2 = await page.evaluate(() => window.__plays.length);
+    const o2 = await context.newPage(); await o2.goto(`http://localhost:${PORT}/`);
+    await o2.evaluate(() => new BroadcastChannel('redmt-demo').postMessage({ t: 'radio', msg: { id: 'x2', user_id: 'otro', sender_name: 'Pedro', channel: 'movilidad', duration_ms: 1000, created_at: new Date().toISOString(), _data: 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=' } }));
+    await wait(600); await o2.close();
+    assert.equal(await page.evaluate(() => window.__plays.length), n2, 'canal emergencias no debe reproducir mensajes de movilidad');
+    assert.equal(await page.getByText('Pedro').count(), 0);
+    await page.getByRole('button', { name: 'Movilidad' }).click();
+  });
+
   await step('radio: pulsación muy corta se descarta', async () => {
+    const nMsgs = await page.locator('li.msg').count();
     const box = await page.locator('#ptt').boundingBox();
     await page.mouse.move(box.x + 60, box.y + 60);
     await page.mouse.down(); await page.mouse.up();
     await page.getByText('Mantén presionado para hablar').waitFor();
-    assert.equal(await page.locator('li.msg').count(), 1);
+    assert.equal(await page.locator('li.msg').count(), nMsgs, 'la pulsación corta no crea mensaje');
   });
 
   await step('canal "general" escucha todos; "emergencias" filtra', async () => {

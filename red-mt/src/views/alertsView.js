@@ -7,13 +7,12 @@ import { formatDistance, timeAgo, mapsDirectionsUrl } from '../lib/geo.js';
 import { emergencyNumberFor, prettyPhone } from '../lib/phone.js';
 
 export function alertsView({ getProfile, loc }) {
-  let tab = 'list';           // 'list' | 'map'
   let map = null;
-  let markers = null;
-  let meMarker = null;
+  let layer = null;
+  let fitted = false;         // el encuadre automático solo ocurre la primera vez
   let ticker = null;
-  let mapTimer = null;
-  let sizeTimer = null;
+  const mapEl = h('div', { class: 'map', role: 'region', 'aria-label': 'Mapa con tu ubicación y las alertas cercanas' });
+  const locLine = h('p', { class: 'small muted' });
 
   const root = h('div', { class: 'stack-lg' });
   const profile = () => getProfile();
@@ -128,40 +127,51 @@ export function alertsView({ getProfile, loc }) {
         h('a', { class: 'btn ghost sm full', href: `tel:${emergencyNumber()}`, style: 'grid-column:1/-1' }, icon('phone', 18), `Llamar a emergencias (${emergencyNumber()})`)));
   }
 
-  // ---------- Mapa ----------
-  function ensureMap(host) {
-    map = L.map(host, { zoomControl: true, attributionControl: true, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([loc.state.pos?.lat ?? 0, loc.state.pos?.lng ?? 0], 15);
+  // ---------- Mapa (una sola instancia, se mueve entre renders) ----------
+  function initMap() {
+    if (map || !mapEl.isConnected || !loc.state.pos) return;
+    map = L.map(mapEl, { zoomControl: true, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false })
+      .setView([loc.state.pos.lat, loc.state.pos.lng], 15);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-    markers = L.layerGroup().addTo(map);
+    layer = L.layerGroup().addTo(map);
   }
-  function paintMap(list) {
+  function recenter() {
+    if (!map || !loc.state.pos) return;
+    const pts = [[loc.state.pos.lat, loc.state.pos.lng], ...alerts.state.items.map((a) => [a.lat, a.lng])];
+    if (pts.length > 1) map.fitBounds(pts, { padding: [48, 48], maxZoom: 16, animate: false });
+    else map.setView(pts[0], 16, { animate: false });
+  }
+  function paintMap() {
+    initMap();
     if (!map) return;
-    markers.clearLayers();
-    const pts = [];
-    if (loc.state.pos) {
-      const p = [loc.state.pos.lat, loc.state.pos.lng]; pts.push(p);
-      meMarker = L.marker(p, { icon: L.divIcon({ className: '', html: '<div class="pin me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: 'Tú estás aquí' }).addTo(markers);
+    layer.clearLayers();
+    const pos = loc.state.pos;
+    if (pos) {
+      const me = [pos.lat, pos.lng];
+      L.circle(me, { radius: profile().alert_radius_km * 1000, color: '#2563eb', weight: 1, dashArray: '6 6', fillOpacity: 0.04, interactive: false }).addTo(layer);
+      if (pos.accuracy > 5) L.circle(me, { radius: pos.accuracy, color: '#2563eb', weight: 0, fillOpacity: 0.15, interactive: false }).addTo(layer);
+      L.marker(me, { icon: L.divIcon({ className: '', html: '<div class="pin me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }), title: 'Tú estás aquí', keyboard: false }).addTo(layer);
     }
-    list.forEach((a) => {
-      const p = [a.lat, a.lng]; pts.push(p);
-      L.marker(p, { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [28, 28], iconAnchor: [4, 28] }), title: `${ALERT_TYPES[a.type]?.label || 'Alerta'} · ${formatDistance(a.dist_km)}`, keyboard: true })
-        .bindPopup(`<strong>${ALERT_TYPES[a.type]?.label || 'Alerta'}</strong><br>${formatDistance(a.dist_km)} · ${timeAgo(a.created_at)}`).addTo(markers);
+    alerts.state.items.forEach((a) => {
+      const label = ALERT_TYPES[a.type]?.label || 'Alerta';
+      L.marker([a.lat, a.lng], { icon: L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [28, 28], iconAnchor: [4, 28] }), title: `${label} · ${formatDistance(a.dist_km)}` })
+        .bindPopup(`<strong>${label}</strong><br>${a.is_mine ? 'Tu alerta' : formatDistance(a.dist_km)} · ${timeAgo(a.created_at)}`).addTo(layer);
     });
-    if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40], maxZoom: 16, animate: false }); else if (pts.length) map.setView(pts[0], 16, { animate: false });
-    const m = map;
-    clearTimeout(sizeTimer);
-    sizeTimer = setTimeout(() => { if (map === m) m.invalidateSize({ animate: false }); }, 80);
+    if (!fitted && pos) { fitted = true; recenter(); }
+    map.invalidateSize({ animate: false });
+  }
+  function paintLocLine() {
+    const pos = loc.state.pos;
+    locLine.textContent = pos ? `Ubicación activa${pos.accuracy ? ` · precisión ±${Math.round(pos.accuracy)} m` : ''}` : 'Buscando tu ubicación…';
   }
 
   // ---------- Render ----------
   function render() {
-    clearTimeout(mapTimer);
-    if (map) { map.remove(); map = null; }
     const s = alerts.state;
     const mine = alerts.mine();
     const others = alerts.others();
-    const pos = loc.state.pos;
     const radius = profile().alert_radius_km;
+    paintLocLine();
 
     const listNode = !s.loaded
       ? h('div', { class: 'empty' }, h('div', { class: 'spinner', style: 'margin:0 auto' }))
@@ -169,43 +179,33 @@ export function alertsView({ getProfile, loc }) {
         ? h('div', { class: 'stack', id: 'alert-list' }, others.map(alertCard))
         : h('div', { class: 'card empty' }, icon('shieldcheck', 40), h('p', { class: 'h2', style: 'color:var(--fg)' }, 'Todo tranquilo por aquí'), h('p', { class: 'small' }, `No hay alertas activas en ${radius} km a tu alrededor.`));
 
-    let mapHost = null;
-    if (tab === 'map') mapHost = h('div', { class: 'map', role: 'region', 'aria-label': 'Mapa de alertas cercanas' });
-
-    setChildren(root, 
+    setChildren(root,
       h('section', { class: 'hero' },
         h('div', { class: 'panic-wrap' },
           h('button', { type: 'button', class: 'panic', id: 'panic', 'aria-label': 'Botón de pánico: reportar una emergencia', onClick: openPanic },
             icon('alert', 44), 'EMERGENCIA', h('small', null, 'Toca para pedir ayuda'))),
-        h('p', { class: 'small muted' }, pos ? `Ubicación activa${pos.accuracy ? ` · precisión ±${Math.round(pos.accuracy)} m` : ''}` : 'Buscando tu ubicación…')),
+        locLine),
       mine.map(myAlertCard),
       h('section', { class: 'stack' },
         h('div', { class: 'row between' },
-          h('h2', { class: 'section-title' }, `Cerca de ti · ${radius} km`),
-          h('div', { class: 'seg', style: 'width:170px' },
-            h('button', { type: 'button', 'aria-pressed': String(tab === 'list'), onClick: () => { tab = 'list'; render(); } }, icon('list', 18), 'Lista'),
-            h('button', { type: 'button', 'aria-pressed': String(tab === 'map'), onClick: () => { tab = 'map'; render(); } }, icon('map', 18), 'Mapa'))),
+          h('h2', { class: 'section-title' }, `Mapa · radio ${radius} km`),
+          h('button', { type: 'button', class: 'btn ghost sm', id: 'recenter', onClick: recenter }, icon('pin', 18), 'Centrar')),
+        mapEl,
         s.error && h('div', { class: 'error', role: 'alert' }, `No pudimos actualizar las alertas: ${s.error}`),
-        tab === 'list' ? listNode : [mapHost, others.length ? listNode : listNode]),
+        h('h2', { class: 'section-title' }, 'Cerca de ti'),
+        listNode),
     );
-
-    // El mapa se crea cuando el contenedor ya está en el documento.
-    if (mapHost) {
-      mapTimer = setTimeout(() => {
-        if (!mapHost.isConnected) return;
-        ensureMap(mapHost);
-        paintMap(others.concat(mine));
-      }, 0);
-    }
+    // El mapa solo se dibuja cuando su contenedor ya está en el documento.
+    setTimeout(paintMap, 0);
   }
 
   const offAlerts = alerts.subscribe(render);
-  const offLoc = loc.subscribe(() => { if (tab === 'list' || !map) render(); else paintMap(alerts.state.items); });
-  ticker = setInterval(() => { if (tab === 'list') render(); }, 30_000); // refresca "hace X min"
+  const offLoc = loc.subscribe(() => { paintLocLine(); paintMap(); });
+  ticker = setInterval(render, 30_000); // refresca "hace X min"
   render();
 
   return {
     el: root,
-    destroy() { offAlerts(); offLoc(); clearInterval(ticker); clearTimeout(mapTimer); clearTimeout(sizeTimer); if (map) { map.remove(); map = null; } },
+    destroy() { offAlerts(); offLoc(); clearInterval(ticker); if (map) { map.remove(); map = null; } },
   };
 }

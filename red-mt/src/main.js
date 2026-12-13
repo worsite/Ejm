@@ -3,7 +3,10 @@ import './styles.css';
 import { h, icon, toast, spinner, setChildren } from './lib/dom.js';
 import { backend, isDemo } from './lib/backend/index.js';
 import { createLocationService } from './lib/geo.js';
-import { alerts, beep } from './lib/alerts.js';
+import { alerts } from './lib/alerts.js';
+import { connection } from './lib/connection.js';
+import { unlockAudio, playAlertSound } from './lib/sound.js';
+import { showNotification } from './lib/notify.js';
 import { radio } from './lib/radio.js';
 import { ALERT_TYPES } from './lib/constants.js';
 import { formatDistance } from './lib/geo.js';
@@ -23,6 +26,18 @@ let wasLocated = false;  // para reevaluar la pantalla cuando se concede/revoca 
 let current = null;      // vista montada { el, destroy }
 let navEl = null;
 let badgeEl = null;
+let statusEl = null;
+
+function paintStatus() {
+  if (!statusEl) return;
+  const st = connection.status();
+  const map = { online: ['chip ok', 'signal', 'En línea'], connecting: ['chip warn', 'signal', 'Reconectando…'], offline: ['chip danger', 'signal', 'Sin conexión'] };
+  const [cls, ic, label] = map[st];
+  statusEl.className = cls;
+  setChildren(statusEl, icon(ic, 14), isDemo ? 'Demo' : label);
+  if (isDemo) statusEl.className = 'chip warn';
+}
+connection.subscribe(paintStatus);
 
 function mount(view, { shell = false } = {}) {
   current && current.destroy && current.destroy();
@@ -43,11 +58,12 @@ function shellFor(view) {
       onClick: () => { if (ctx.tab !== key) { ctx.tab = key; route(); } },
     }, icon(ic, 24), label, key === 'alerts' && badgeEl)));
   updateBadge();
+  setTimeout(paintStatus, 0);
   return [
     isDemo && h('div', { class: 'demo-banner' }, 'MODO DEMO · los datos solo existen en este navegador'),
     h('header', { class: 'topbar' },
       h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, icon('radio', 20)), 'Red MT'),
-      loc.state.status === 'granted' && h('span', { class: 'chip ok' }, icon('signal', 14), 'En línea')),
+      (statusEl = h('span', { role: 'status', 'aria-live': 'polite' }))),
     h('main', { class: 'view pad-bottom', id: 'main' }, view.el),
     navEl,
   ];
@@ -72,7 +88,8 @@ function startServices() {
     incoming: (a) => {
       const t = ALERT_TYPES[a.type] || ALERT_TYPES.otro;
       navigator.vibrate?.([200, 100, 200, 100, 400]);
-      beep();
+      playAlertSound();
+      showNotification('Red MT · Alerta cercana', `${t.label} a ${formatDistance(a.dist_km)} de ti`);
       toast(`Alerta cercana: ${t.label}, a ${formatDistance(a.dist_km)} de ti`, 'danger', 8000);
     },
   });
@@ -138,6 +155,15 @@ async function boot() {
       h('button', { class: 'btn', onClick: () => location.reload() }, 'Reintentar'))));
   }
 }
+
+// Los navegadores solo permiten audio tras un toque: lo desbloqueamos en la primera interacción.
+const unlockAll = () => { unlockAudio(); radio.unlockPlayer(); };
+['pointerdown', 'keydown', 'touchend'].forEach((ev) => document.addEventListener(ev, unlockAll, { once: true, capture: true }));
+
+// Al volver a la app o recuperar internet, ponemos todo al día.
+function resync() { if (ctx.servicesOn) { alerts.refresh(); radio.load(); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
+window.addEventListener('online', resync);
 
 boot();
 
