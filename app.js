@@ -69,12 +69,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal()
 const opts = (arr, sel) => arr.map(o => `<option ${o === sel ? "selected" : ""}>${esc(o)}</option>`).join("");
 
 /* ---------- Supabase ---------- */
-const CFG = window.MT_CONFIG || {};
+const CFG = (() => { try { const l = JSON.parse(localStorage.getItem("mt_cfg") || "null"); if (l && l.SUPABASE_URL && l.SUPABASE_ANON_KEY) return l; } catch (e) {} return window.MT_CONFIG || {}; })();
 const configurado = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/TU-PROYECTO|TU-ANON/.test(CFG.SUPABASE_URL + CFG.SUPABASE_ANON_KEY);
 let sb = null, me = null;
 const app = $("#app");
 
-const LOGO = "assets/logo.webp";
+const LOGO = window.MT_LOGO || "assets/logo.webp";
 const isAdmin = () => me && me.rol === "admin";
 
 /* ---------- Arranque ---------- */
@@ -98,9 +98,16 @@ async function cargarPerfil(user) {
 
 function pantallaConfig() {
   app.innerHTML = `<div class="auth"><div class="authbox"><img class="logo" src="${LOGO}" alt="Fundación MT Red de Apoyo">
-    <div class="card"><h2>Falta conectar la base de datos</h2>
-    <p class="muted" style="margin:10px 0 14px">Abre el archivo <code>config.js</code> y reemplaza la URL y la <b>anon public key</b> de tu proyecto de Supabase (Project Settings → API). Luego recarga esta página.</p>
-    <p class="muted small">Si ya lo hiciste y ves este mensaje, revisa tu conexión a internet: la app carga Supabase desde un CDN.</p></div></div></div>`;
+    <div class="card"><h2>Conectar la base de datos</h2>
+    <p class="muted small" style="margin:8px 0 0">Pega los datos de tu proyecto de Supabase (Project Settings → API). Usa solo la <b>anon public key</b>.</p>
+    <form id="fc" class="grid" style="margin-top:14px" novalidate>
+      <label class="f">Project URL<input class="in" name="url" placeholder="https://xxxx.supabase.co" required></label>
+      <label class="f">anon public key<input class="in" name="key" placeholder="eyJ..." required></label>
+      <button class="btn gold" type="submit">Guardar y continuar</button></form>
+    ${window.supabase ? "" : `<div class="note err" style="margin-top:14px">No se pudo cargar Supabase. Revisa tu conexión a internet.</div>`}</div></div></div>`;
+  $("#fc").onsubmit = e => { e.preventDefault(); const f = new FormData(e.target), u = f.get("url").trim().replace(/\/+$/, ""), k = f.get("key").trim();
+    if (!/^https:\/\/.+\..+/.test(u) || k.length < 20) return toast("Revisa la URL y la clave", "err");
+    localStorage.setItem("mt_cfg", JSON.stringify({ SUPABASE_URL: u, SUPABASE_ANON_KEY: k })); location.reload(); };
 }
 
 function pantallaAuth(aviso) {
