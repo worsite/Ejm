@@ -1,0 +1,208 @@
+// Prueba de extremo a extremo en modo demo (sin Supabase). Requiere `npm run build` antes.
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require('/usr/lib/node_modules/playwright')); }
+
+const SHOTS = process.env.SHOTS || '';
+const PORT = 4173;
+let browser;
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let ok = 0;
+const step = async (name, fn) => { try { await fn(); ok++; console.log('  ✓', name); } catch (e) { console.error('  ✗', name, '\n   ', e.message); throw e; } };
+
+try {
+  for (let i = 0; i < 40; i++) { try { await fetch(`http://localhost:${PORT}`); break; } catch { await wait(250); } }
+
+  browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    geolocation: { latitude: 6.2442, longitude: -75.5812, accuracy: 15 },
+    permissions: ['geolocation', 'microphone'], locale: 'es-CO',
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/tile\.openstreetmap|ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  const shot = async (n) => SHOTS && page.screenshot({ path: `${SHOTS}/${n}.png` });
+  await page.goto(`http://localhost:${PORT}/`);
+
+  await step('muestra acceso y modo demo', async () => {
+    await page.getByRole('heading', { name: 'Red MT' }).waitFor();
+    assert.ok(await page.getByText('Modo demo').isVisible());
+    await shot('01-auth');
+  });
+
+  await step('valida el registro (teléfono/contraseña cortos)', async () => {
+    await page.getByRole('tab', { name: 'Crear cuenta' }).click();
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await page.getByText('Escribe tu nombre o alias').waitFor();
+    await page.getByText('Escribe un celular válido').waitFor();
+  });
+
+  await step('crea cuenta con teléfono y contraseña', async () => {
+    await page.getByLabel('Nombre o alias').fill('Miguel');
+    await page.getByLabel('Número de celular').fill('300 123 4567');
+    await page.getByLabel('Contraseña', { exact: true }).fill('clave-segura-1');
+    await page.getByRole('button', { name: 'Crear cuenta' }).click();
+    await page.getByRole('heading', { name: 'Tus datos de emergencia' }).waitFor();
+    await shot('02-onboarding');
+  });
+
+  await step('datos de emergencia son obligatorios', async () => {
+    await page.getByRole('button', { name: 'Guardar y continuar' }).click();
+    await page.getByText('Escribe un celular válido').waitFor();
+    await page.getByText('Elige tu tipo de sangre').waitFor();
+    await page.getByText('Escribe una edad entre 10 y 120').waitFor();
+  });
+
+  await step('el contacto no puede ser el propio teléfono', async () => {
+    await page.getByLabel('Teléfono para llamar en caso de emergencia').fill('3001234567');
+    await page.getByRole('radio', { name: 'O+', exact: true }).check();
+    await page.getByLabel('Edad').fill('34');
+    await page.getByRole('button', { name: 'Guardar y continuar' }).click();
+    await page.getByText('Debe ser el número de otra persona').waitFor();
+  });
+
+  await step('guarda datos y entra a la app con ubicación', async () => {
+    await page.getByLabel('Teléfono para llamar en caso de emergencia').fill('3109998877');
+    await page.getByRole('button', { name: 'Guardar y continuar' }).click();
+    await page.locator('#panic').waitFor();
+    await page.getByText(/Ubicación activa/).first().waitFor();
+    await shot('03-home');
+  });
+
+  await step('botón de pánico: elegir tipo, cuenta atrás y enviar', async () => {
+    await page.locator('#panic').click();
+    await page.getByRole('dialog').waitFor();
+    await wait(400);
+    await shot('04-panic-sheet');
+    await page.getByRole('button', { name: 'Robo / asalto' }).click();
+    await page.getByText('Enviando alerta: Robo / asalto').waitFor();
+    await shot('05-countdown');
+    await page.getByText('Tu alerta activa').waitFor({ timeout: 9000 });
+    assert.ok(await page.getByRole('link', { name: /Mi contacto/ }).isVisible());
+    await shot('06-my-alert');
+  });
+
+  await step('cancelar la cuenta atrás no envía nada', async () => {
+    await page.locator('#panic').click();
+    await page.getByRole('button', { name: 'Accidente' }).click();
+    await page.locator('#cancel-send').click();
+    await page.getByText('¿Qué está pasando?').waitFor();
+    await wait(5500);
+    assert.equal(await page.getByRole('article').count(), 1, 'solo debe existir la alerta anterior');
+    await page.keyboard.press('Escape');
+  });
+
+  await step('cerrar mi alerta ("Ya estoy a salvo")', async () => {
+    await page.getByRole('button', { name: /Ya estoy a salvo/ }).click();
+    await page.getByText('Tu alerta activa').waitFor({ state: 'detached' });
+  });
+
+  await step('alerta cercana: aviso, lista, "voy en camino"', async () => {
+    await page.getByRole('button', { name: 'Perfil' }).click();
+    await page.locator('#demo-sim').click();
+    await page.getByRole('button', { name: 'Alertas' }).click();
+    await page.getByText('Accidente').first().waitFor();
+    const card = page.locator('article', { hasText: 'Vecina (demo)' });
+    await card.getByRole('button', { name: 'Voy en camino' }).click();
+    await card.getByText('1 persona va en camino').waitFor();
+    assert.match(await card.innerText(), /\d+ m/);
+    await shot('07-nearby');
+  });
+
+  await step('vista de mapa renderiza marcadores', async () => {
+    await page.getByRole('button', { name: 'Mapa' }).click();
+    await page.locator('.leaflet-marker-icon').first().waitFor();
+    assert.ok((await page.locator('.leaflet-marker-icon').count()) >= 2);
+    await shot('08-map');
+    await page.getByRole('button', { name: 'Lista' }).click();
+  });
+
+  await step('radio: canales, hablar y reproducir', async () => {
+    await page.getByRole('button', { name: 'Radio' }).click();
+    await shot('09-radio');
+    await page.getByRole('button', { name: 'Movilidad' }).click();
+    await page.getByText('Estado del tránsito').waitFor();
+    const ptt = page.locator('#ptt');
+    const box = await ptt.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.getByText('Hablando…').first().waitFor();
+    await shot('10-talking');
+    await wait(1500);
+    await page.mouse.up();
+    await page.getByText('Mensaje enviado').waitFor();
+    await page.locator('li.msg').first().waitFor();
+    assert.match(await page.locator('li.msg').first().innerText(), /Tú[\s\S]*Movilidad/);
+    await page.getByRole('button', { name: 'Escuchar mensaje de Miguel' }).waitFor();
+  });
+
+  await step('radio: pulsación muy corta se descarta', async () => {
+    const box = await page.locator('#ptt').boundingBox();
+    await page.mouse.move(box.x + 60, box.y + 60);
+    await page.mouse.down(); await page.mouse.up();
+    await page.getByText('Mantén presionado para hablar').waitFor();
+    assert.equal(await page.locator('li.msg').count(), 1);
+  });
+
+  await step('canal "general" escucha todos; "emergencias" filtra', async () => {
+    await page.getByRole('button', { name: 'General' }).click();
+    await page.locator('li.msg').first().waitFor();
+    await page.getByRole('button', { name: 'Emergencias' }).click();
+    await page.getByText('Todavía no hay mensajes').waitFor();
+  });
+
+  await step('la sesión persiste al recargar y se puede cerrar', async () => {
+    await page.reload();
+    await page.locator('#panic').waitFor();
+    await page.getByRole('button', { name: 'Perfil' }).click();
+    await page.getByText('Miguel').first().waitFor();
+    await shot('11-profile');
+    await page.locator('#logout').click();
+    await page.getByRole('heading', { name: 'Red MT' }).waitFor();
+  });
+
+  await step('inicio de sesión con credenciales incorrectas y correctas', async () => {
+    await page.getByLabel('Número de celular').fill('3001234567');
+    await page.getByLabel('Contraseña', { exact: true }).fill('incorrecta-1');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await page.getByText('Teléfono o contraseña incorrectos').waitFor();
+    await page.getByLabel('Contraseña', { exact: true }).fill('clave-segura-1');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await page.locator('#panic').waitFor();
+  });
+
+  await step('sin permiso de ubicación se bloquea con pantalla explicativa', async () => {
+    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'es-CO' });
+    const p2 = await ctx2.newPage();
+    await p2.addInitScript(() => {
+      const u = { id: 'x', phone: '+573005550000', display_name: 'Sin GPS', pw: btoa('clave-segura-1'), alert_radius_km: 5, emergency_contact_phone: '+573001112222', blood_type: 'A+', age: 40, last_lat: null, last_lng: null, location_updated_at: null };
+      localStorage.setItem('redmt_demo_users', JSON.stringify({ '+573005550000': u }));
+      localStorage.setItem('redmt_demo_session', '+573005550000');
+      Object.defineProperty(navigator, 'geolocation', { value: {
+        watchPosition: (_ok, err) => { setTimeout(() => err({ code: 1 }), 50); return 1; }, clearWatch() {}, getCurrentPosition(_ok, err) { err({ code: 1 }); },
+      } });
+    });
+    await p2.goto(`http://localhost:${PORT}/`);
+    await p2.getByRole('button', { name: 'Activar ubicación' }).click();
+    await p2.getByRole('heading', { name: 'La ubicación está bloqueada' }).waitFor();
+    assert.equal(await p2.locator('#panic').count(), 0, 'no debe mostrar el botón de pánico sin ubicación');
+    if (SHOTS) await p2.screenshot({ path: `${SHOTS}/12-location-denied.png` });
+    await ctx2.close();
+  });
+
+  assert.deepEqual(errors, [], 'sin errores de consola/JS: ' + errors.join(' | '));
+  console.log(`\nOK: ${ok} pasos`);
+} catch (e) {
+  console.error('\nFALLÓ:', e.message);
+  process.exitCode = 1;
+} finally {
+  await browser?.close();
+  server.kill();
+}

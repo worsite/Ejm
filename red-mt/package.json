@@ -1,0 +1,22 @@
+{
+  "name": "red-mt",
+  "version": "0.1.0-beta",
+  "private": true,
+  "type": "module",
+  "description": "Red MT — alertas de emergencia cercanas y radio por canales",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host --port 4173",
+    "test:unit": "node --test tests/unit.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "test": "npm run test:unit && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "vite": "^5.4.0"
+  }
+}
