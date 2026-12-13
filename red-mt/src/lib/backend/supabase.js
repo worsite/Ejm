@@ -20,6 +20,7 @@ function friendly(err) {
   if (/already registered|already been registered/i.test(msg)) return 'Ese teléfono ya tiene una cuenta. Inicia sesión.';
   if (/Password should be at least/i.test(msg)) return 'La contraseña debe tener al menos 8 caracteres.';
   if (/weak_password/i.test(msg)) return 'La contraseña debe tener al menos 8 caracteres.';
+  if (/invalid_email/i.test(msg)) return 'Escribe un correo válido, por ejemplo nombre@gmail.com.';
   if (/rate_limited/i.test(msg)) return 'Estás enviando demasiado rápido. Espera un momento.';
   if (/profile_incomplete/i.test(msg)) return 'Completa tus datos de emergencia primero.';
   if (/alert_not_available/i.test(msg)) return 'Esta alerta ya no está disponible.';
@@ -56,18 +57,24 @@ export function createSupabaseBackend() {
         uid = data.session?.user.id ?? null;
         return userFrom(data.session);
       },
-      /** Cambia la contraseña con teléfono + código de recuperación (sin sesión). */
-      async resetPassword({ phone, code, password }) {
-        const { data, error } = await sb.rpc('reset_password_with_code', { p_phone: phone, p_code: code, p_new_password: password });
+      /** Paso 1: pide el código por correo (la respuesta nunca revela si los datos existen). */
+      async requestReset({ phone, email }) {
+        const { error } = await sb.rpc('request_password_reset', { p_phone: phone, p_email: email });
         if (error) fail(error);
-        if (data === 'locked') fail('Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.');
-        if (data !== 'ok') fail('Teléfono o código de recuperación incorrectos.');
+        return {};
       },
-      async signUp({ name, phone, password }) {
+      /** Paso 2: cambia la contraseña con celular + correo + código (sin sesión). */
+      async resetPassword({ phone, email, code, password }) {
+        const { data, error } = await sb.rpc('reset_password_with_email_code', { p_phone: phone, p_email: email, p_code: code, p_new_password: password });
+        if (error) fail(error);
+        if (data === 'locked') fail('Demasiados intentos fallidos. Pide un código nuevo.');
+        if (data !== 'ok') fail('Los datos o el código no son correctos, o el código venció. Revísalos o pide uno nuevo.');
+      },
+      async signUp({ name, phone, email, password }) {
         const { data, error } = await sb.auth.signUp({
           email: phoneToAuthEmail(phone, domain),
           password,
-          options: { data: { display_name: name } },
+          options: { data: { display_name: name, recovery_email: email } },
         });
         if (error) fail(error);
         if (!data.session) {
@@ -86,9 +93,7 @@ export function createSupabaseBackend() {
     },
 
     recovery: {
-      /** Genera un código nuevo (el anterior deja de servir). Se muestra una sola vez. */
-      async generate() { return rpc('generate_recovery_code'); },
-      async confirm() { await rpc('confirm_recovery_saved'); },
+      async setEmail(email) { await rpc('set_recovery_email', { p_email: email }); },
     },
 
     profile: {

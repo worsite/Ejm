@@ -7,7 +7,7 @@ import { backend, isDemo } from '../lib/backend/index.js';
 import { BLOOD_TYPES } from '../lib/constants.js';
 import { prettyPhone, normalizePhone, PREFIXES } from '../lib/phone.js';
 import { phoneField } from './fields.js';
-import { showNewRecoverySheet } from './recovery.js';
+import { showEmailSheet } from './recovery.js';
 
 export function profileView({ getProfile, setProfile, loc, onSignOut }) {
   const p = getProfile();
@@ -20,6 +20,7 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
     const pre = [...PREFIXES].sort((a, b) => b.code.length - a.code.length).find((x) => digits.startsWith(x.code));
     if (pre) { contact.select.value = pre.code; contact.input.value = digits.slice(pre.code.length); }
   }
+  const emailShown = h('span', { id: 'recovery-email-shown' }, p.recovery_email || 'sin definir');
   let blood = p.blood_type;
   const age = h('input', { id: 'p-age', class: 'input', type: 'number', min: 10, max: 120, inputmode: 'numeric', value: p.age ?? '' });
   const radiusVal = h('strong', null, `${p.alert_radius_km} km`);
@@ -103,8 +104,9 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
     h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'Estado del sistema'), h('div', { class: 'card' }, diag)),
     h('section', { class: 'card stack' },
       h('h2', { class: 'section-title' }, 'Seguridad'),
-      h('p', { class: 'small muted' }, 'Tu sesión queda guardada en este dispositivo: no tendrás que poner la contraseña cada vez. Si pierdes tu código de recuperación, genera uno nuevo (el anterior dejará de servir).'),
-      h('button', { type: 'button', class: 'btn ghost block', id: 'new-recovery', onClick: showNewRecoverySheet }, icon('shieldcheck', 20), 'Generar nuevo código de recuperación')),
+      h('p', { class: 'small muted' }, 'Tu sesión queda guardada en este dispositivo: no tendrás que poner la contraseña cada vez. Si la olvidas, te enviamos un código a tu correo de recuperación.'),
+      h('p', { class: 'small' }, h('strong', null, 'Correo: '), emailShown),
+      h('button', { type: 'button', class: 'btn ghost block', id: 'change-email', onClick: () => showEmailSheet({ current: p.recovery_email, onSaved: (v) => { p.recovery_email = v; setProfile({ ...p, recovery_email: v }); emailShown.textContent = v; } }) }, icon('shieldcheck', 20), 'Cambiar correo de recuperación')),
     isDemo && h('section', { class: 'card stack' },
       h('h2', { class: 'section-title' }, 'Herramientas de demo'),
       h('p', { class: 'small muted' }, 'Para ver cómo se siente una alerta cercana sin necesitar a otra persona.'),

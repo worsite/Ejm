@@ -24,6 +24,26 @@ La app convierte el celular en un correo para el login con contraseña de Supaba
 
 > Si ya ejecutaste el SQL antes, **vuelve a ejecutar `schema.sql` completo** (es seguro): se actualizaron las funciones de alertas, se agregaron columnas para nombre/sangre y audio, y se añadió la recuperación de contraseña.
 
+### Correo para recuperar contraseñas (Brevo, gratis)
+
+Al registrarse se pide un **correo real**. Si alguien olvida su contraseña, recibe un código de 6 dígitos en ese correo. Supabase no envía bien correos propios en el plan gratis, así que el envío lo hace **Brevo** (300 correos/día gratis, sin dominio propio), llamado desde la base de datos. Se configura una sola vez:
+
+1. Crea una cuenta en <https://www.brevo.com> (gratis).
+2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: usa un Gmail (puede ser el de la app) y confírmalo con el enlace que te llega. Ese será el remitente.
+3. **SMTP & API → API Keys → Generate a new API key** y cópiala.
+4. En Supabase: **Database → Extensions** → activa **pg_net** (el SQL también lo intenta).
+5. En el **SQL Editor** ejecuta esto con TUS datos (la clave queda guardada en una tabla que la app no puede leer; **no la pegues en chats ni en el código**):
+   ```sql
+   insert into public.app_secrets (key, value) values
+     ('brevo_api_key', 'PEGA-AQUI-TU-CLAVE'),
+     ('sender_email',  'tu-remitente-verificado@gmail.com'),
+     ('sender_name',   'Red MT')
+   on conflict (key) do update set value = excluded.value;
+   ```
+6. Prueba: en la app, *¿Olvidaste tu contraseña?* con un celular y correo registrados. Si no llega en 1 minuto, revisa spam y **Brevo → Transactional → Logs**.
+
+Las cuentas creadas antes de este cambio no tienen correo: al entrar, la app les pide agregarlo.
+
 ## Paso 2 · Netlify (publicar la app)
 
 1. Entra a <https://app.netlify.com> → **Add new site → Import an existing project → GitHub** y autoriza el repositorio `worsite/ejm`.
@@ -62,7 +82,7 @@ Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar t
 | 6 | A: **Ya estoy a salvo** | La alerta desaparece en B |
 | 7 | Radio: ambos en **General**, activar *Escuchar en vivo*. A mantiene pulsado y habla | B oye la voz sola, sin tocar nada |
 | 8 | B cambia a **Emergencias**; A habla en **Movilidad** | B **no** lo oye. Con B en **General**, sí |
-| 9 | En un celular: cerrar sesión → *¿Olvidaste tu contraseña?* → celular + el código guardado + contraseña nueva | Entra con la nueva y te entrega un código nuevo. El código viejo ya no sirve |
+| 9 | Cerrar sesión → *¿Olvidaste tu contraseña?* → celular + correo → llega un código de 6 dígitos al correo → código + contraseña nueva | Entra con la nueva. El código sirve una sola vez; con datos que no coinciden no llega nada |
 | 10 | Cerrar la app por completo y abrirla otra vez | Entra directo, **sin pedir contraseña** |
 | 11 | Subir el radio en *Perfil* a 1 km y alejar a B | B deja de recibir alertas de A |
 

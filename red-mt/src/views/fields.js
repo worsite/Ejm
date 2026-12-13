@@ -1,5 +1,5 @@
 import { h } from '../lib/dom.js';
-import { PREFIXES, normalizePhone } from '../lib/phone.js';
+import { PREFIXES, normalizePhone, normalizeEmail } from '../lib/phone.js';
 
 let uid = 0;
 const nextId = (p) => `${p}-${++uid}`;
@@ -61,4 +61,10 @@ export function phoneField({ label, hint, initialPrefix = '57', autocomplete = '
     raw: () => input.value.trim(),
     error: (m) => setErr(p, [input], m),
   };
+}
+
+export function emailField({ label = 'Correo electrónico', hint, value = '' } = {}) {
+  const f = textField({ label, hint, value, type: 'email', autocomplete: 'email', inputmode: 'email', maxlength: 254, placeholder: 'tucorreo@gmail.com' });
+  f.input.setAttribute('autocapitalize', 'none'); f.input.setAttribute('spellcheck', 'false');
+  return { ...f, value: () => normalizeEmail(f.input.value) };
 }

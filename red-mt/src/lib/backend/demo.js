@@ -18,8 +18,7 @@ export function createDemoBackend() {
   const saveUser = (u) => { const all = users(); all[u.phone] = u; write(K.users, all); return u; };
   const current = () => users()[me];
   const profileCompleted = (u) => Boolean(u.emergency_contact_phone && u.blood_type && u.age);
-  const withCompleted = (u) => ({ ...u, profile_completed: profileCompleted(u), recovery_set: Boolean(u.recovery_set) });
-  const normCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const withCompleted = (u) => ({ ...u, profile_completed: profileCompleted(u) });
   const notifyAlerts = () => { alertSubs.forEach((cb) => cb()); bus?.postMessage({ t: 'alerts' }); };
 
   bus && (bus.onmessage = (e) => {
@@ -39,11 +38,12 @@ export function createDemoBackend() {
         if (!u) { me = null; return null; }
         return { id: u.id, phone: u.phone };
       },
-      async signUp({ name, phone, password }) {
+      async signUp({ name, phone, email, password }) {
         if (users()[phone]) fail('Ese teléfono ya tiene una cuenta. Inicia sesión.');
         if (password.length < 8) fail('La contraseña debe tener al menos 8 caracteres.');
         const u = saveUser({
           id: uuid(), phone, display_name: name, pw: btoa(password), alert_radius_km: 5,
+          recovery_email: email || null,
           emergency_contact_phone: null, blood_type: null, age: null,
           last_lat: null, last_lng: null, location_updated_at: null,
         });
@@ -57,30 +57,29 @@ export function createDemoBackend() {
         return { id: u.id, phone };
       },
       async signOut() { me = null; localStorage.removeItem(K.session); },
-      async resetPassword({ phone, code, password }) {
+      // Demo: no se envía ningún correo real; el código se muestra en pantalla.
+      async requestReset({ phone, email }) {
+        const u = users()[phone];
+        if (!u || !u.recovery_email || u.recovery_email.toLowerCase() !== String(email).toLowerCase()) return {};
+        const code = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0');
+        saveUser({ ...u, reset_code: code, reset_expires: Date.now() + 15 * 60_000, reset_fails: 0 });
+        return { demoCode: code };
+      },
+      async resetPassword({ phone, email, code, password }) {
         if (password.length < 8) fail('La contraseña debe tener al menos 8 caracteres.');
         const u = users()[phone];
-        if (u && u.recovery_locked_until > Date.now()) fail('Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.');
-        if (!u || !u.recovery_hash || u.recovery_hash !== btoa(normCode(code))) {
-          if (u && u.recovery_hash) {
-            const f = (u.recovery_fails || 0) + 1;
-            saveUser({ ...u, recovery_fails: f >= 5 ? 0 : f, recovery_locked_until: f >= 5 ? Date.now() + 15 * 60_000 : 0 });
-          }
-          fail('Teléfono o código de recuperación incorrectos.');
+        const match = u && u.reset_code && u.reset_expires > Date.now() && u.recovery_email?.toLowerCase() === String(email).toLowerCase();
+        if (match && (u.reset_fails || 0) >= 5) fail('Demasiados intentos fallidos. Pide un código nuevo.');
+        if (!match || u.reset_code !== String(code).replace(/\D/g, '')) {
+          if (match) saveUser({ ...u, reset_fails: (u.reset_fails || 0) + 1 });
+          fail('Los datos o el código no son correctos, o el código venció. Revísalos o pide uno nuevo.');
         }
-        saveUser({ ...u, pw: btoa(password), recovery_hash: null, recovery_set: false, recovery_fails: 0 });
+        saveUser({ ...u, pw: btoa(password), reset_code: null, reset_expires: 0, reset_fails: 0 });
       },
     },
 
     recovery: {
-      async generate() {
-        const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-        const bytes = crypto.getRandomValues(new Uint8Array(16));
-        const raw = [...bytes].map((b) => alphabet[b % 31]).join('');
-        saveUser({ ...current(), recovery_hash: btoa(raw), recovery_set: false, recovery_fails: 0 });
-        return raw.match(/.{4}/g).join('-');
-      },
-      async confirm() { saveUser({ ...current(), recovery_set: true }); },
+      async setEmail(email) { saveUser({ ...current(), recovery_email: email }); },
     },
 
     profile: {

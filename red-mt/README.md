@@ -10,8 +10,8 @@ Estado: **beta funcional**. Frontend en Vite + JavaScript, backend en Supabase (
 
 | Función | Cómo funciona |
 |---|---|
-| **Registro / ingreso** | Celular + contraseña. Luego, datos obligatorios (contacto de emergencia, tipo de sangre, edad) y un **código de recuperación** que debes guardar. La sesión queda guardada en el dispositivo: no se pide la contraseña cada vez. |
-| **Recuperar contraseña** | *¿Olvidaste tu contraseña?* → celular + código de recuperación + contraseña nueva. El código sirve una vez (se entrega uno nuevo al volver a entrar), 5 fallos bloquean 15 min y se cierran las otras sesiones. En *Perfil → Seguridad* puedes generar uno nuevo. |
+| **Registro / ingreso** | Celular + contraseña. Luego, datos obligatorios (contacto de emergencia, tipo de sangre, edad) y un **correo de recuperación** (se pide al registrarse). La sesión queda guardada en el dispositivo: no se pide la contraseña cada vez. |
+| **Recuperar contraseña** | *¿Olvidaste tu contraseña?* → celular + correo → código de 6 dígitos por correo (Brevo, ver GUIA-NETLIFY.md) → contraseña nueva. El código vale 15 min y sirve una vez, 5 fallos lo invalidan, solo se envía 1 por minuto, y se cierran las otras sesiones. En *Perfil → Seguridad* se cambia el correo. |
 | **Ubicación obligatoria** | Sin permiso de ubicación no se entra a la app. La posición se envía a Supabase mientras la app está abierta. |
 | **Botón de pánico** | 3 pasos rápidos: **(1)** elige lo más común (robo, accidente, emergencia médica o "necesito ayuda") → **(2)** mapa ampliado para confirmar la ubicación: puedes arrastrar el pin o tocar el mapa (si no tocas nada, la alerta sale sola en 8 s) → **(3)** se abre el micrófono solo para contar qué pasa. |
 | **Alertas cercanas** | Quien esté dentro de su radio (1–25 km, por defecto 5) ve la alerta en lista y mapa con **nombre y tipo de sangre de quien reporta**, la distancia, el mensaje de voz (suena solo), **"Voy en camino"** y **"Cómo llegar"**. Suena y vibra al llegar una nueva. |
@@ -71,7 +71,7 @@ El SQL se probó en PostgreSQL 16 simulando `auth`/`storage`: dos usuarios cerca
 
 1. **Solo recibe alertas con la app abierta.** Una web no puede avisar en segundo plano de forma fiable (menos aún en iPhone). Para avisos con la app cerrada hace falta **notificaciones push** (Web Push o app nativa con FCM/APNs). Es el siguiente paso recomendado.
 2. **La radio es "mensajes de voz en vivo", no una llamada continua.** Se graba mientras pulsas y se entrega al soltar (1–2 s de retraso). Una transmisión en tiempo real real necesita WebRTC/LiveKit.
-3. **Recuperación solo con código.** Quien pierda su código no puede recuperar la cuenta (no hay SMS ni correo real). Antes de abrir al público conviene añadir verificación por SMS. **Teléfono sin verificar.** No se envía SMS de verificación; cualquiera puede registrar un número ajeno. Antes de abrir al público: activar verificación por SMS (Supabase Phone Auth + proveedor) o WhatsApp.
+3. **Recuperación por correo.** Quien pierda acceso a su correo no puede recuperar la cuenta. El correo tampoco se verifica al registrarse (un error al escribirlo impide recuperar). **Teléfono sin verificar.** No se envía SMS de verificación; cualquiera puede registrar un número ajeno. Antes de abrir al público: activar verificación por SMS (Supabase Phone Auth + proveedor) o WhatsApp.
 4. **Sin moderación todavía.** Falta bloquear/reportar usuarios y un panel de administración. Hay límites anti-spam (5 alertas/hora, 6 audios/30 s) pero no es suficiente para un lanzamiento masivo.
 5. **Limpieza de audios.** `purge_old_radio_messages()` borra las filas de más de 24 h; los archivos de Storage hay que borrarlos con una Edge Function programada.
 6. **Números de emergencia** por país están en `src/lib/phone.js` (Colombia 123, México 911, etc.). Revísalos para tu ciudad.

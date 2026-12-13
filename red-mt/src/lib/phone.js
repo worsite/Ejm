@@ -57,3 +57,9 @@ export function authEmailToPhone(email) {
   const local = String(email).split('@')[0];
   return '+' + local.replace(/^.*\+/, '').replace(/\D/g, '');
 }
+
+/** Correo mínimamente válido (la validación real la hace el servidor al enviar). */
+export function normalizeEmail(v) {
+  const e = String(v || '').trim().toLowerCase();
+  return e.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : null;
+}

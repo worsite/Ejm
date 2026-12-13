@@ -16,7 +16,7 @@ import { locationGateView } from './views/locationGate.js';
 import { alertsView } from './views/alertsView.js';
 import { radioView } from './views/radioView.js';
 import { profileView } from './views/profileView.js';
-import { recoveryView } from './views/recovery.js';
+import { emailGateView } from './views/recovery.js';
 
 const app = document.getElementById('app');
 
@@ -117,8 +117,8 @@ function route() {
   if (!ctx.profile.profile_completed) {
     return mount(onboardingView({ profile: ctx.profile, onDone: (p) => { ctx.profile = p; route(); } }));
   }
-  if (!ctx.profile.recovery_set) {
-    return mount(recoveryView({ onDone: () => { ctx.profile = { ...ctx.profile, recovery_set: true }; route(); } }));
+  if (!ctx.profile.recovery_email) {
+    return mount(emailGateView({ onDone: (email) => { ctx.profile = { ...ctx.profile, recovery_email: email }; route(); } }));
   }
   const located = loc.state.status === 'granted' && Boolean(loc.state.pos);
   wasLocated = located;

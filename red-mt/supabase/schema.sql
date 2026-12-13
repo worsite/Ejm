@@ -16,7 +16,7 @@
 --   · bucket 'radio-audio' (Storage) para los audios
 --   · RLS en todas las tablas: cada persona solo ve lo que le corresponde
 --   · funciones RPC: create_alert, nearby_alerts, respond_to_alert,
---     close_alert, update_my_location
+--     close_alert, update_my_location, recuperación de contraseña por correo
 -- =============================================================================
 
 
@@ -80,6 +80,11 @@ create table if not exists public.profiles (
   constraint contact_is_not_self check (emergency_contact_phone is distinct from phone)
 );
 
+-- Correo REAL de la persona, solo para recuperar la contraseña (nunca se muestra a otros).
+alter table public.profiles
+  add column if not exists recovery_email text
+    check (recovery_email is null or (char_length(recovery_email) <= 254 and recovery_email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'));
+
 drop trigger if exists profiles_touch on public.profiles;
 create trigger profiles_touch before update on public.profiles
   for each row execute function public.touch_updated_at();
@@ -95,9 +100,13 @@ as $$
 declare
   v_digits text := regexp_replace(split_part(new.email, '@', 1), '^.*\+', '');
   v_name   text := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'display_name', '')), '');
+  v_mail   text := nullif(lower(btrim(coalesce(new.raw_user_meta_data ->> 'recovery_email', ''))), '');
 begin
-  insert into public.profiles (id, phone, display_name)
-  values (new.id, '+' || v_digits, coalesce(left(v_name, 40), 'Vecino'));
+  if v_mail is not null and not (char_length(v_mail) <= 254 and v_mail ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$') then
+    v_mail := null;
+  end if;
+  insert into public.profiles (id, phone, display_name, recovery_email)
+  values (new.id, '+' || v_digits, coalesce(left(v_name, 40), 'Vecino'), v_mail);
   return new;
 end;
 $$;
@@ -546,108 +555,139 @@ revoke all on function public.purge_old_radio_messages() from public, anon, auth
 
 
 -- -----------------------------------------------------------------------------
--- 6b. Recuperación de contraseña con código de respaldo
+-- 6b. Recuperar contraseña por CORREO (código de 6 dígitos)
 -- -----------------------------------------------------------------------------
--- El login usa un correo técnico (no del usuario) y no hay SMS, así que la
--- recuperación se hace con un CÓDIGO que la persona guarda al registrarse.
--- En la base solo se guarda su hash (bcrypt). Se usa una sola vez.
+-- Flujo: la persona indica su celular + su correo de recuperación → recibe un código
+-- de 6 dígitos (válido 15 min) → lo escribe con la contraseña nueva.
+-- El correo lo envía Brevo (gratis, sin dominio propio) llamado desde aquí con pg_net.
+-- Configuración única (ver GUIA-NETLIFY.md): guardar la clave de Brevo y el remitente
+-- en app_secrets (más abajo hay un ejemplo).
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
+create extension if not exists pg_net;
 
-alter table public.profiles
-  add column if not exists recovery_set boolean not null default false;
+-- Limpieza de la versión anterior (código de respaldo): ya no se usa.
+drop function if exists public.generate_recovery_code();
+drop function if exists public.confirm_recovery_saved();
+drop function if exists public.reset_password_with_code(text, text, text);
+drop table if exists public.recovery_codes;
+alter table public.profiles drop column if exists recovery_set;
 
-create table if not exists public.recovery_codes (
+-- Secretos del servidor (clave de Brevo, remitente). Sin políticas ni permisos: la API no puede leerla.
+create table if not exists public.app_secrets (
+  key   text primary key,
+  value text not null
+);
+alter table public.app_secrets enable row level security;
+revoke all on public.app_secrets from anon, authenticated;
+
+create table if not exists public.password_resets (
   user_id         uuid primary key references auth.users (id) on delete cascade,
   code_hash       text not null,
+  expires_at      timestamptz not null,
   failed_attempts integer not null default 0,
-  locked_until    timestamptz,
   created_at      timestamptz not null default now()
 );
-alter table public.recovery_codes enable row level security;   -- sin políticas: nadie la lee desde la API
-revoke all on public.recovery_codes from anon, authenticated;
+alter table public.password_resets enable row level security;
+revoke all on public.password_resets from anon, authenticated;
 
--- Genera un código nuevo (reemplaza el anterior) y lo devuelve UNA vez, en claro.
-create or replace function public.generate_recovery_code()
-returns text
-language plpgsql security definer set search_path = ''
-as $$
-declare
-  v_uid      uuid := auth.uid();
-  v_alphabet text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   -- sin 0/O/1/I/L
-  v_bytes    bytea := extensions.gen_random_bytes(16);
-  v_raw      text := '';
-  v_code     text := '';
-  i          integer;
-begin
-  if v_uid is null then
-    raise exception 'not_authenticated' using errcode = '28000';
-  end if;
-  for i in 1..16 loop
-    v_raw := v_raw || substr(v_alphabet, (get_byte(v_bytes, i - 1) % 31) + 1, 1);
-  end loop;
-  v_code := substr(v_raw, 1, 4) || '-' || substr(v_raw, 5, 4) || '-' || substr(v_raw, 9, 4) || '-' || substr(v_raw, 13, 4);
-
-  insert into public.recovery_codes (user_id, code_hash)
-  values (v_uid, extensions.crypt(v_raw, extensions.gen_salt('bf', 10)))
-  on conflict (user_id) do update
-    set code_hash = excluded.code_hash, failed_attempts = 0, locked_until = null, created_at = now();
-
-  update public.profiles set recovery_set = false where id = v_uid;   -- hasta que confirme que lo guardó
-  return v_code;
-end;
-$$;
-
--- La persona confirma que guardó el código.
-create or replace function public.confirm_recovery_saved()
+-- Paso 1 · pide el código. Se puede llamar SIN sesión. Siempre responde igual
+-- (no revela si el celular o el correo existen). Máx. 1 envío por minuto por cuenta.
+create or replace function public.request_password_reset(p_phone text, p_email text)
 returns void
 language plpgsql security definer set search_path = ''
 as $$
+declare
+  v_user   uuid;
+  v_email  text := lower(btrim(coalesce(p_email, '')));
+  v_code   text;
+  v_key    text;
+  v_sender text;
+  v_name   text;
 begin
-  if auth.uid() is null then
-    raise exception 'not_authenticated' using errcode = '28000';
+  select id into v_user from public.profiles
+   where phone = p_phone and recovery_email is not null and lower(recovery_email) = v_email;
+
+  if v_user is null then
+    perform extensions.crypt('relleno', extensions.gen_salt('bf', 8));   -- tiempo similar
+    return;
   end if;
-  update public.profiles set recovery_set = true
-   where id = auth.uid() and exists (select 1 from public.recovery_codes where user_id = auth.uid());
+
+  if exists (select 1 from public.password_resets
+              where user_id = v_user and created_at > now() - interval '60 seconds') then
+    return;
+  end if;
+
+  v_code := lpad(((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint) % 1000000)::text, 6, '0');
+
+  insert into public.password_resets (user_id, code_hash, expires_at)
+  values (v_user, extensions.crypt(v_code, extensions.gen_salt('bf', 8)), now() + interval '15 minutes')
+  on conflict (user_id) do update
+    set code_hash = excluded.code_hash, expires_at = excluded.expires_at,
+        failed_attempts = 0, created_at = now();
+
+  select value into v_key    from public.app_secrets where key = 'brevo_api_key';
+  select value into v_sender from public.app_secrets where key = 'sender_email';
+  select coalesce(value, 'Red MT') into v_name from public.app_secrets where key = 'sender_name';
+
+  if v_key is null or v_sender is null then
+    raise warning 'Red MT: falta configurar app_secrets (brevo_api_key, sender_email); no se envió el correo';
+    return;
+  end if;
+
+  perform net.http_post(
+    url     := 'https://api.brevo.com/v3/smtp/email',
+    headers := jsonb_build_object('api-key', v_key, 'content-type', 'application/json', 'accept', 'application/json'),
+    body    := jsonb_build_object(
+      'sender',  jsonb_build_object('name', coalesce(v_name, 'Red MT'), 'email', v_sender),
+      'to',      jsonb_build_array(jsonb_build_object('email', v_email)),
+      'subject', 'Tu código de Red MT: ' || v_code,
+      'htmlContent',
+        '<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px">'
+        || '<h2 style="margin:0 0 12px">Recupera tu contraseña</h2>'
+        || '<p>Usa este código en la app de Red MT. Vale 15 minutos.</p>'
+        || '<p style="font-size:34px;font-weight:bold;letter-spacing:6px;background:#fee2e2;padding:16px;text-align:center;border-radius:12px">'
+        || v_code || '</p>'
+        || '<p style="color:#64748b;font-size:13px">Si no fuiste tú, ignora este correo: tu contraseña no cambiará.</p></div>'
+    )
+  );
 end;
 $$;
 
--- Cambia la contraseña con teléfono + código. Se puede llamar SIN sesión.
--- Devuelve 'ok' | 'invalid' | 'locked' (no revela si el teléfono existe).
--- 5 fallos seguidos bloquean 15 minutos. Al usarse, el código se invalida y se cierran las sesiones.
-create or replace function public.reset_password_with_code(
-  p_phone text, p_code text, p_new_password text
+-- Paso 2 · cambia la contraseña con celular + correo + código. Se puede llamar SIN sesión.
+-- Devuelve 'ok' | 'invalid' | 'locked'. 5 fallos invalidan el código (hay que pedir otro).
+create or replace function public.reset_password_with_email_code(
+  p_phone text, p_email text, p_code text, p_new_password text
 ) returns text
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  v_user uuid;
-  v_rec  public.recovery_codes%rowtype;
-  v_norm text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+  v_user  uuid;
+  v_rec   public.password_resets%rowtype;
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_norm  text := regexp_replace(coalesce(p_code, ''), '[^0-9]', '', 'g');
 begin
   if char_length(coalesce(p_new_password, '')) < 8 then
     raise exception 'weak_password' using errcode = '22023';
   end if;
 
-  select id into v_user from public.profiles where phone = p_phone;
+  select id into v_user from public.profiles
+   where phone = p_phone and recovery_email is not null and lower(recovery_email) = v_email;
   if v_user is not null then
-    select * into v_rec from public.recovery_codes where user_id = v_user for update;
+    select * into v_rec from public.password_resets where user_id = v_user for update;
   end if;
 
-  if v_user is null or v_rec.user_id is null then
-    perform extensions.crypt('relleno', extensions.gen_salt('bf', 10));   -- tiempo similar
+  if v_user is null or v_rec.user_id is null or v_rec.expires_at < now() then
+    perform extensions.crypt('relleno', extensions.gen_salt('bf', 8));
     return 'invalid';
   end if;
 
-  if v_rec.locked_until is not null and v_rec.locked_until > now() then
+  if v_rec.failed_attempts >= 5 then
     return 'locked';
   end if;
 
-  if length(v_norm) <> 16 or v_rec.code_hash <> extensions.crypt(v_norm, v_rec.code_hash) then
-    update public.recovery_codes
-       set failed_attempts = case when failed_attempts + 1 >= 5 then 0 else failed_attempts + 1 end,
-           locked_until    = case when failed_attempts + 1 >= 5 then now() + interval '15 minutes' else locked_until end
-     where user_id = v_user;
+  if length(v_norm) <> 6 or v_rec.code_hash <> extensions.crypt(v_norm, v_rec.code_hash) then
+    update public.password_resets set failed_attempts = failed_attempts + 1 where user_id = v_user;
     return 'invalid';
   end if;
 
@@ -657,22 +697,45 @@ begin
    where id = v_user;
 
   begin
-    delete from auth.sessions where user_id = v_user;   -- cierra sesiones abiertas
+    delete from auth.sessions where user_id = v_user;   -- cierra las sesiones abiertas
   exception when undefined_table then null;
   end;
 
-  delete from public.recovery_codes where user_id = v_user;
-  update public.profiles set recovery_set = false where id = v_user;   -- pedirá un código nuevo al entrar
+  delete from public.password_resets where user_id = v_user;
   return 'ok';
 end;
 $$;
 
-revoke all on function public.generate_recovery_code() from public, anon;
-revoke all on function public.confirm_recovery_saved() from public, anon;
-revoke all on function public.reset_password_with_code(text, text, text) from public;
-grant execute on function public.generate_recovery_code() to authenticated;
-grant execute on function public.confirm_recovery_saved() to authenticated;
-grant execute on function public.reset_password_with_code(text, text, text) to anon, authenticated;
+-- Cambiar/agregar el correo de recuperación (con sesión iniciada).
+create or replace function public.set_recovery_email(p_email text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare v_mail text := lower(btrim(coalesce(p_email, '')));
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  if char_length(v_mail) > 254 or v_mail !~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    raise exception 'invalid_email' using errcode = '22023';
+  end if;
+  update public.profiles set recovery_email = v_mail where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.request_password_reset(text, text) from public;
+revoke all on function public.reset_password_with_email_code(text, text, text, text) from public;
+revoke all on function public.set_recovery_email(text) from public, anon;
+grant execute on function public.request_password_reset(text, text) to anon, authenticated;
+grant execute on function public.reset_password_with_email_code(text, text, text, text) to anon, authenticated;
+grant execute on function public.set_recovery_email(text) to authenticated;
+
+-- CONFIGURACIÓN DEL CORREO (se hace UNA vez, en el SQL Editor; no la pegues en la app ni en el chat):
+--   insert into public.app_secrets (key, value) values
+--     ('brevo_api_key', 'PEGA-AQUI-TU-CLAVE-API-DE-BREVO'),
+--     ('sender_email',  'tu-remitente-verificado@gmail.com'),
+--     ('sender_name',   'Red MT')
+--   on conflict (key) do update set value = excluded.value;
 
 
 -- -----------------------------------------------------------------------------
