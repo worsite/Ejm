@@ -12,12 +12,14 @@ Estado: **beta funcional**. Frontend en Vite + JavaScript, backend en Supabase (
 |---|---|
 | **Registro / ingreso** | Celular + contraseña. Luego, datos obligatorios: contacto de emergencia, tipo de sangre y edad. |
 | **Ubicación obligatoria** | Sin permiso de ubicación no se entra a la app. La posición se envía a Supabase mientras la app está abierta. |
-| **Botón de pánico** | Toque → elegir tipo (ayuda, accidente, robo, salud, incendio, otro) → cuenta atrás de 5 s con *Cancelar* → alerta con ubicación. Siempre ofrece llamar al número oficial. |
-| **Alertas cercanas** | Quien esté dentro de su radio (1–25 km, por defecto 5) ve la alerta en lista y mapa, con distancia, **"Voy en camino"** y **"Cómo llegar"**. Suena y vibra al llegar una nueva. |
+| **Botón de pánico** | 3 pasos rápidos: **(1)** elige lo más común (robo, accidente, emergencia médica o "necesito ayuda") → **(2)** mapa ampliado para confirmar la ubicación: puedes arrastrar el pin o tocar el mapa (si no tocas nada, la alerta sale sola en 8 s) → **(3)** se abre el micrófono solo para contar qué pasa. |
+| **Alertas cercanas** | Quien esté dentro de su radio (1–25 km, por defecto 5) ve la alerta en lista y mapa con **nombre y tipo de sangre de quien reporta**, la distancia, el mensaje de voz (suena solo), **"Voy en camino"** y **"Cómo llegar"**. Suena y vibra al llegar una nueva. |
 | **Conexión y diagnóstico** | Chip En línea / Reconectando / Sin conexión. *Perfil → Estado del sistema* revisa HTTPS, ubicación, micrófono, sonido y avisos. |
 | **Radio** | Mantener pulsado para hablar (máx. 30 s). Canales: **Movilidad**, **Emergencias** y **General** (quien escucha *General* oye todos). "Escuchar en vivo" reproduce los mensajes nuevos automáticamente. |
 
-La privacidad se aplica **en la base de datos** (RLS): aunque alguien llame a la API directamente, solo ve alertas cercanas a su última ubicación.
+**Privacidad:** tu contacto de emergencia y tu edad solo los ves tú. Tu nombre y tipo de sangre los ven las personas cercanas **únicamente cuando reportas una emergencia**.
+
+La seguridad se aplica **en la base de datos** (RLS): aunque alguien llame a la API directamente, solo ve alertas cercanas a su última ubicación.
 
 ---
 

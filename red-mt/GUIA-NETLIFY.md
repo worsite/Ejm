@@ -22,7 +22,7 @@ La app convierte el celular en un correo para el login con contraseña de Supaba
 2. Ese buzón nunca recibe nada si "Confirm email" está apagado; es solo un identificador válido. Cada celular queda como `redmtapp+57300…@gmail.com`.
 3. Lo configuras en Netlify (paso 2.3) como `VITE_AUTH_EMAIL_BASE`.
 
-> Si ya ejecutaste el SQL antes, **vuelve a ejecutar `schema.sql` completo**: se actualizó la función que crea el perfil.
+> Si ya ejecutaste el SQL antes, **vuelve a ejecutar `schema.sql` completo** (es seguro): se actualizaron las funciones de alertas y se agregaron columnas para nombre/sangre y audio.
 
 ## Paso 2 · Netlify (publicar la app)
 
@@ -57,7 +57,7 @@ Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar t
 | 1 | Celular A: crear cuenta, llenar datos, permitir ubicación | Entra a la app y ve el mapa con su punto azul |
 | 2 | Celular B: igual, con otro número | Igual |
 | 3 | Ambos físicamente cerca (< 5 km), con la app abierta | Chip arriba dice **En línea** |
-| 4 | A: botón EMERGENCIA → *Robo* → esperar 5 s | B oye la sirena, ve el aviso rojo y la alerta en lista y mapa |
+| 4 | A: botón EMERGENCIA → *Robo* → en el mapa arrastra el pin → *Enviar alerta aquí* → habla cuando se abra el micrófono → *Enviar mensaje de voz* | B oye la sirena, ve la alerta en lista y mapa con **el nombre y la sangre de A**, y **oye su voz solo** |
 | 5 | B: **Voy en camino** | A ve "1 persona va en camino" |
 | 6 | A: **Ya estoy a salvo** | La alerta desaparece en B |
 | 7 | Radio: ambos en **General**, activar *Escuchar en vivo*. A mantiene pulsado y habla | B oye la voz sola, sin tocar nada |

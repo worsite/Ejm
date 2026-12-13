@@ -84,27 +84,70 @@ try {
     await shot('03-home');
   });
 
-  await step('botón de pánico: elegir tipo, cuenta atrás y enviar', async () => {
+  await step('botón de pánico: solo las 4 emergencias más comunes (sin incendio)', async () => {
     await page.locator('#panic').click();
     await page.getByRole('dialog').waitFor();
     await wait(400);
+    for (const k of ['robo', 'accidente', 'salud', 'panico']) assert.equal(await page.locator(`[data-type="${k}"]`).count(), 1, k);
+    assert.equal(await page.getByText('Incendio').count(), 0, 'incendio ya no se ofrece');
     await shot('04-panic-sheet');
-    await page.getByRole('button', { name: 'Robo / asalto' }).click();
-    await page.getByText('Enviando alerta: Robo / asalto').waitFor();
-    await shot('05-countdown');
-    await page.getByText('Tu alerta activa').waitFor({ timeout: 9000 });
-    assert.ok(await page.getByRole('link', { name: /Mi contacto/ }).isVisible());
-    await shot('06-my-alert');
   });
 
-  await step('cancelar la cuenta atrás no envía nada', async () => {
+  await step('mapa ampliado: confirmar o mover el pin (arrastrando) y volver al GPS', async () => {
+    await page.locator('[data-type="robo"]').click();
+    await page.locator('#pick-map').waitFor();
+    await page.locator('#pick-map .leaflet-marker-draggable').waitFor();
+    assert.match(await page.locator('#pick-info').innerText(), /Tu GPS indica/);
+    const h = (await page.locator('#pick-map').boundingBox());
+    assert.ok(h.height > 220, 'el mapa se amplía');
+    await shot('05-pick-map');
+    const m = await page.locator('#pick-map .leaflet-marker-draggable').boundingBox();
+    await page.mouse.move(m.x + m.width / 2, m.y + m.height - 4);
+    await page.mouse.down();
+    await page.mouse.move(m.x + 70, m.y + 20, { steps: 8 });
+    await page.mouse.up();
+    await page.locator('#pick-info', { hasText: 'Ubicación ajustada' }).waitFor();
+    assert.match(await page.locator('#pick-auto').innerText(), /Revisa que el pin/, 'mover el pin cancela el envío automático');
+    await page.locator('#use-gps').click();
+    await page.locator('#pick-info', { hasText: 'Tu GPS indica' }).waitFor();
+    // Toca el mapa para marcar la ubicación exacta
+    const box = await page.locator('#pick-map').boundingBox();
+    await page.mouse.click(box.x + box.width * 0.7, box.y + box.height * 0.3);
+    await page.locator('#pick-info', { hasText: 'Ubicación ajustada' }).waitFor();
+    await shot('06-pin-moved');
+  });
+
+  await step('al enviar se abre el micrófono solo y se manda el mensaje de voz', async () => {
+    await page.locator('#send-alert').click();
+    await page.locator('#voice-status', { hasText: 'Grabando' }).waitFor();
+    await shot('07-voice');
+    await wait(1500);
+    await page.locator('#send-voice').click();
+    await page.getByText('Mensaje de voz enviado').waitFor();
+    await page.getByText('Tu alerta activa').waitFor();
+    const card = page.locator('article.mine');
+    await card.getByText('Sangre O+').waitFor();
+    await card.getByText('Con audio').waitFor();
+    // La alerta quedó en la ubicación ajustada, no en la del GPS
+    const lat = await page.evaluate(() => JSON.parse(localStorage.getItem('redmt_demo_alerts'))[0].lat);
+    assert.notEqual(lat, 6.2442, 'la alerta usa el pin movido');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('redmt_demo_alerts'))[0].location_adjusted), true);
+    await shot('08-my-alert');
+  });
+
+  await step('mi alerta aparece en el mapa con mi nombre y tipo de sangre', async () => {
+    await page.locator('.alert-tip', { hasText: 'Tú · O+' }).waitFor();
+  });
+
+  await step('"Atrás" y cerrar no envían nada', async () => {
     await page.locator('#panic').click();
-    await page.getByRole('button', { name: 'Accidente' }).click();
-    await page.locator('#cancel-send').click();
+    await page.locator('[data-type="accidente"]').click();
+    await page.locator('#pick-map').waitFor();
+    await page.getByRole('button', { name: 'Atrás' }).click();
     await page.getByText('¿Qué está pasando?').waitFor();
-    await wait(5500);
-    assert.equal(await page.getByRole('article').count(), 1, 'solo debe existir la alerta anterior');
     await page.keyboard.press('Escape');
+    await wait(300);
+    assert.equal(await page.getByRole('article').count(), 1, 'solo existe la alerta anterior');
   });
 
   await step('cerrar mi alerta ("Ya estoy a salvo")', async () => {
@@ -112,13 +155,30 @@ try {
     await page.getByText('Tu alerta activa').waitFor({ state: 'detached' });
   });
 
+  await step('si no tocas el mapa la alerta sale sola en 8 s (y se puede omitir el audio)', async () => {
+    await page.locator('#panic').click();
+    await page.locator('[data-type="panico"]').click();
+    await page.locator('#pick-auto', { hasText: 'Se enviará sola' }).waitFor();
+    await page.locator('#voice-status').waitFor({ timeout: 12000 });
+    await page.locator('#skip-voice').click();
+    await page.getByText('Tu alerta activa').waitFor();
+    await page.getByRole('button', { name: /Ya estoy a salvo/ }).click();
+    await page.getByText('Tu alerta activa').waitFor({ state: 'detached' });
+  });
+
   await step('alerta cercana: aviso, lista, "voy en camino"', async () => {
     await page.getByRole('button', { name: 'Perfil' }).click();
+    const playsBefore = await page.evaluate(() => window.__plays.length);
     await page.locator('#demo-sim').click();
     await page.getByRole('button', { name: 'Alertas' }).click();
     await page.getByText('Accidente').first().waitFor();
     assert.ok(await page.evaluate(() => window.__osc) >= 6, 'debe sonar la sirena al llegar la alerta');
     const card = page.locator('article', { hasText: 'Vecina (demo)' });
+    await card.getByText('Sangre A+').waitFor();
+    await page.locator('.alert-tip', { hasText: 'Vecina (demo) · A+' }).waitFor();
+    // Su mensaje de voz llega 2 s después y suena solo, sin que yo toque nada
+    await card.getByRole('button', { name: 'Escuchar mensaje de voz' }).waitFor({ timeout: 8000 });
+    assert.ok(await page.evaluate(() => window.__plays.length) > playsBefore, 'el audio de la alerta se reproduce automáticamente');
     await card.getByRole('button', { name: 'Voy en camino' }).click();
     await card.getByText('1 persona va en camino').waitFor();
     assert.match(await card.innerText(), /\d+ m/);

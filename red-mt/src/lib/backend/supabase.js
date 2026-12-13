@@ -89,8 +89,22 @@ export function createSupabaseBackend() {
     },
 
     alerts: {
-      async create({ type, lat, lng, accuracy, description }) {
-        return rpc('create_alert', { p_type: type, p_lat: lat, p_lng: lng, p_accuracy: accuracy ?? null, p_description: description ?? null });
+      async create({ type, lat, lng, accuracy, description, adjusted }) {
+        return rpc('create_alert', { p_type: type, p_lat: lat, p_lng: lng, p_accuracy: accuracy ?? null, p_description: description ?? null, p_adjusted: Boolean(adjusted) });
+      },
+      /** Sube el mensaje de voz de la víctima y lo asocia a su alerta. */
+      async attachAudio({ alertId, blob, durationMs }) {
+        const mime = (blob.type || 'audio/webm').split(';')[0];
+        const ext = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : 'webm';
+        const path = `${uid}/alert-${alertId}.${ext}`;
+        const up = await sb.storage.from('radio-audio').upload(path, blob, { contentType: mime, upsert: true });
+        if (up.error) fail(up.error);
+        await rpc('attach_alert_audio', { p_alert_id: alertId, p_path: path, p_duration_ms: Math.round(durationMs) });
+      },
+      async audioUrl(alert) {
+        const { data, error } = await sb.storage.from('radio-audio').download(alert.audio_path);
+        if (error) fail(error);
+        return URL.createObjectURL(data);
       },
       async nearby(radiusKm) { return (await rpc('nearby_alerts', { p_radius_km: radiusKm ?? null })) || []; },
       async respond(id, status = 'on_the_way') { await rpc('respond_to_alert', { p_alert_id: id, p_status: status }); },

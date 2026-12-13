@@ -85,7 +85,7 @@ export function toast(message, kind = '', ms = 4200) {
 }
 
 /** Hoja inferior accesible. `build(close)` devuelve el contenido. */
-export function openSheet(build, { label, dismissable = true, onClose } = {}) {
+export function openSheet(build, { label, dismissable = true, onClose, tall = false } = {}) {
   const host = document.getElementById('app');
   const previous = document.activeElement;
   const closeFn = () => {
@@ -94,14 +94,14 @@ export function openSheet(build, { label, dismissable = true, onClose } = {}) {
     onClose && onClose();
     if (previous && previous.focus) previous.focus();
   };
-  const sheet = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': label || 'Panel', tabindex: '-1' },
+  const sheet = h('div', { class: `sheet ${tall ? 'tall' : ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': label || 'Panel', tabindex: '-1' },
     h('div', { class: 'grab' }), build(closeFn));
   const scrim = h('div', { class: 'scrim', onClick: (e) => { if (dismissable && e.target === scrim) closeFn(); } }, sheet);
   const onKey = (e) => { if (e.key === 'Escape' && dismissable) closeFn(); };
   document.addEventListener('keydown', onKey);
   host.append(scrim);
   sheet.focus();
-  return { close: closeFn, sheet };
+  return { close: closeFn, sheet, setTall(v) { sheet.classList.toggle('tall', v); } };
 }
 
 export function spinner() {

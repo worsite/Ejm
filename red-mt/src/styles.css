@@ -350,7 +350,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .panic-wrap::before, .panic-wrap::after { display: none; }
 }
-.types .type-btn:last-child:nth-child(even) { grid-column: 1 / -1; }
 
 /* ---------- Diagnóstico ---------- */
 .diag-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
@@ -361,3 +360,20 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 .ptt.live { box-shadow: 0 0 0 calc(10px + var(--lvl, 0) * 28px) rgb(220 38 38 / .25), 0 10px 28px rgb(185 28 28 / .5); }
 .chip.warn { background: var(--warn-soft); color: var(--warn); }
 .map .leaflet-container { font: inherit; }
+
+/* ---------- Pánico en 3 pasos ---------- */
+.sheet.tall { height: 94%; display: flex; flex-direction: column; }
+.sheet.tall .sheet-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.sheet.tall .sheet-body > * + * { margin-top: 10px; }
+.pick-map { flex: 1; min-height: 240px; border-radius: var(--radius); overflow: hidden; border: 2px solid var(--danger); z-index: 0; }
+.types { grid-template-columns: 1fr 1fr; }
+.type-btn { min-height: 120px; padding: 10px; text-align: center; }
+.type-btn .type-hint { font-weight: 500; font-size: 12px; color: var(--fg-muted); line-height: 1.25; }
+.type-btn.primary { grid-column: auto; flex-direction: column; min-height: 120px; font-size: 16px; }
+.type-btn.primary .type-hint { color: rgb(255 255 255 / .9); }
+.meter { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--danger); transition: width .09s linear; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0; }
+.blood-chip { display: inline-flex; padding: 2px 10px; border-radius: 999px; background: var(--danger); color: #fff; font-weight: 800; font-size: 13px; }
+.alert-tip { font-size: 12px; line-height: 1.3; font-weight: 500; border-radius: 8px; padding: 3px 7px; }
+.alert-tip strong { font-weight: 800; }

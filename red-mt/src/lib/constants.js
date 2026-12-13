@@ -1,13 +1,18 @@
 // Constantes de dominio compartidas por la interfaz y los backends.
 
 export const ALERT_TYPES = {
-  panico:    { label: 'Necesito ayuda',   short: 'Ayuda urgente', icon: 'alert' },
-  accidente: { label: 'Accidente',        short: 'Accidente',     icon: 'car' },
-  robo:      { label: 'Robo / asalto',    short: 'Robo',          icon: 'shield' },
-  salud:     { label: 'Emergencia médica', short: 'Salud',        icon: 'heart' },
+  panico:    { label: 'Necesito ayuda',   short: 'Ayuda urgente', icon: 'alert', hint: 'No sé qué decir, solo ayuda' },
+  accidente: { label: 'Accidente',        short: 'Accidente',     icon: 'car', hint: 'Choque o persona herida' },
+  robo:      { label: 'Robo / asalto',    short: 'Robo',          icon: 'shield', hint: 'Me están robando o asaltando' },
+  salud:     { label: 'Emergencia médica', short: 'Salud',        icon: 'heart', hint: 'Alguien se siente mal' },
   incendio:  { label: 'Incendio',         short: 'Incendio',      icon: 'flame' },
   otro:      { label: 'Otra emergencia',  short: 'Otro',          icon: 'more' },
 };
+
+/** Los más comunes y relevantes, en el orden del botón de pánico. (Incendio sigue válido en la base de datos, pero ya no se ofrece.) */
+export const QUICK_TYPES = ['robo', 'accidente', 'salud', 'panico'];
+export const VOICE_MAX_MS = 15_000;      // mensaje de voz de la alerta
+export const AUTO_SEND_SECONDS = 8;      // si no tocas el mapa, la alerta sale sola
 
 export const CHANNELS = {
   movilidad:   { label: 'Movilidad',   icon: 'car',   desc: 'Estado del tránsito en la ciudad: trancones, cierres, accidentes viales.' },

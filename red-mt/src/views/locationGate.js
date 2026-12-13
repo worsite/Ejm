@@ -19,7 +19,7 @@ export function locationGateView({ loc }) {
           'Red MT funciona por cercanía: si alguien reporta una emergencia a pocos minutos de ti, te avisamos; y si tú pides ayuda, las personas cercanas sabrán dónde acudir.')),
       h('div', { class: 'card stack small' },
         h('div', { class: 'row' }, icon('check', 20), h('span', null, 'Solo se usa mientras la app está abierta.')),
-        h('div', { class: 'row' }, icon('check', 20), h('span', null, 'Los demás no ven tu posición exacta, solo la de una emergencia que tú reportes.')),
+        h('div', { class: 'row' }, icon('check', 20), h('span', null, 'Los demás no ven tu posición: solo la de una emergencia que tú reportes.')),
         h('div', { class: 'row' }, icon('check', 20), h('span', null, 'Puedes cerrar sesión cuando quieras.'))),
       unavailable && h('div', { class: 'error', role: 'alert' }, 'Este dispositivo o navegador no ofrece geolocalización. Prueba desde un celular con GPS.'),
       denied && h('div', { class: 'error', role: 'alert' },

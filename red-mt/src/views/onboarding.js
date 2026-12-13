@@ -51,7 +51,7 @@ export function onboardingView({ profile, onDone }) {
     h('div', { class: 'stack' },
       h('div', { class: 'row' }, h('span', { class: 'chip ok' }, icon('shieldcheck', 16), 'Paso 2 de 3')),
       h('h1', { class: 'h1' }, 'Tus datos de emergencia'),
-      h('p', { class: 'muted' }, 'Son obligatorios: sirven para ayudarte si algo ocurre. Solo tú puedes verlos en la app.')),
+      h('p', { class: 'muted' }, 'Son obligatorios: sirven para ayudarte si algo ocurre. Tu contacto y tu edad son privados. Tu nombre y tipo de sangre solo se muestran a quienes estén cerca cuando tú reportes una emergencia.')),
     form);
   return { el };
 }

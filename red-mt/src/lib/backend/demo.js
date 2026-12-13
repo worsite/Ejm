@@ -74,7 +74,7 @@ export function createDemoBackend() {
     },
 
     alerts: {
-      async create({ type, lat, lng, accuracy, description }) {
+      async create({ type, lat, lng, accuracy, description, adjusted }) {
         const u = current();
         if (!profileCompleted(u)) fail('Completa tus datos de emergencia primero.');
         const all = read(K.alerts, []);
@@ -82,15 +82,22 @@ export function createDemoBackend() {
           fail('Estás enviando demasiado rápido. Espera un momento.');
         }
         const a = {
-          id: uuid(), user_id: u.id, reporter_name: u.display_name, type, description: description || null,
-          lat, lng, accuracy_m: accuracy ?? null, status: 'active',
+          id: uuid(), user_id: u.id, reporter_name: u.display_name, reporter_blood_type: u.blood_type, type, description: description || null,
+          lat, lng, accuracy_m: accuracy ?? null, status: 'active', location_adjusted: Boolean(adjusted), audio_data: null, audio_duration_ms: null,
           created_at: new Date().toISOString(), t: Date.now(), responders: [],
         };
         write(K.alerts, [a, ...all]);
-        saveUser({ ...u, last_lat: lat, last_lng: lng, location_updated_at: Date.now() });
+        if (!adjusted) saveUser({ ...u, last_lat: lat, last_lng: lng, location_updated_at: Date.now() });
         notifyAlerts();
         return a.id;
       },
+      async attachAudio({ alertId, blob, durationMs }) {
+        const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+        const all = read(K.alerts, []);
+        const a = all.find((x) => x.id === alertId);
+        if (a && !a.audio_data) { a.audio_data = dataUrl; a.audio_duration_ms = Math.round(durationMs); write(K.alerts, all); notifyAlerts(); }
+      },
+      async audioUrl(alert) { return alert._audio_data; },
       async nearby(radiusKm) {
         const u = current();
         if (u.last_lat == null) return [];
@@ -102,6 +109,8 @@ export function createDemoBackend() {
             created_at: a.created_at, reporter_name: a.reporter_name,
             dist_km: haversineKm(u.last_lat, u.last_lng, a.lat, a.lng),
             responders: a.responders.length, i_responded: a.responders.includes(u.id), is_mine: a.user_id === u.id,
+            reporter_blood_type: a.reporter_blood_type || null, location_adjusted: Boolean(a.location_adjusted),
+            audio_path: a.audio_data ? 'demo' : null, _audio_data: a.audio_data, audio_duration_ms: a.audio_duration_ms,
           }))
           .filter((a) => a.is_mine || a.dist_km <= radius)
           .sort((x, y) => (x.created_at < y.created_at ? 1 : -1));
@@ -143,18 +152,24 @@ export function createDemoBackend() {
       subscribe(cb) { radioSubs.add(cb); return () => radioSubs.delete(cb); },
     },
 
-    /** Solo demo: crea una alerta de otra persona ficticia, a ~500 m de ti. */
+    /** Solo demo: crea una alerta de otra persona ficticia, a ~500 m de ti, y 2 s después "habla". */
     demo: {
       async simulateNearbyAlert(type = 'accidente') {
         const u = current();
         if (u.last_lat == null) fail('Aún no tengo tu ubicación.');
+        const id = uuid();
         const a = {
-          id: uuid(), user_id: 'demo-neighbor', reporter_name: 'Vecina (demo)', type, description: null,
-          lat: u.last_lat + 0.0045, lng: u.last_lng + 0.001, accuracy_m: 20, status: 'active',
-          created_at: new Date().toISOString(), t: Date.now(), responders: [],
+          id, user_id: 'demo-neighbor', reporter_name: 'Vecina (demo)', reporter_blood_type: 'A+', type, description: null,
+          lat: u.last_lat + 0.0045, lng: u.last_lng + 0.001, accuracy_m: 20, status: 'active', location_adjusted: true,
+          created_at: new Date().toISOString(), t: Date.now(), responders: [], audio_data: null, audio_duration_ms: null,
         };
         write(K.alerts, [a, ...read(K.alerts, [])]);
         notifyAlerts();
+        setTimeout(() => {   // la "vecina" cuenta qué pasa (audio de prueba silencioso)
+          const all = read(K.alerts, []);
+          const x = all.find((y) => y.id === id);
+          if (x) { x.audio_data = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; x.audio_duration_ms = 4000; write(K.alerts, all); notifyAlerts(); }
+        }, 2000);
       },
     },
   };

@@ -55,7 +55,7 @@ function addMessage(msg) {
 async function playMessage(msg) {
   state.playingId = msg.id; emit();
   try {
-    player.src = await backend.radio.audioUrl(msg);
+    player.src = msg._url ? await msg._url() : await backend.radio.audioUrl(msg);
     await new Promise((resolve) => {
       player.onended = resolve;
       player.onerror = resolve;
@@ -139,6 +139,13 @@ export const radio = {
     if (on) { try { player.src = SILENCE; await player.play(); } catch { /* ok */ } }
     else { queue = []; player.pause(); state.playingId = null; }
     emit();
+  },
+
+  /** Audio de una alerta cercana: suena ya (antes que la cola), aunque "Escuchar en vivo" esté apagado. */
+  playPriority(item) {
+    if (state.talking) return;
+    queue.unshift(item);
+    drain();
   },
 
   async playOne(msg) {

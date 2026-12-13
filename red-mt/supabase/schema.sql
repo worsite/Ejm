@@ -169,6 +169,16 @@ create table if not exists public.emergency_alerts (
   resolved_at timestamptz
 );
 
+-- Datos que ven las personas cercanas cuando alguien reporta (decisión de producto):
+--   reporter_blood_type → copia del tipo de sangre en el momento del reporte
+--   audio_path          → mensaje de voz de quien reporta (se reproduce solo en los cercanos)
+--   location_adjusted   → true si la persona movió el pin en vez de usar el GPS
+alter table public.emergency_alerts
+  add column if not exists reporter_blood_type text,
+  add column if not exists audio_path text,
+  add column if not exists audio_duration_ms integer check (audio_duration_ms between 300 and 30000),
+  add column if not exists location_adjusted boolean not null default false;
+
 create index if not exists emergency_alerts_active_idx
   on public.emergency_alerts (status, created_at desc);
 create index if not exists emergency_alerts_user_idx
@@ -247,18 +257,23 @@ end;
 $$;
 
 -- Crea una alerta. Exige perfil completo y limita a 5 alertas por hora (anti-spam).
+-- p_adjusted = true cuando la persona movió el pin a mano (la ubicación del perfil
+-- sigue siendo la del GPS, no la del pin).
+drop function if exists public.create_alert(text, double precision, double precision, real, text);
 create or replace function public.create_alert(
   p_type        text,
   p_lat         double precision,
   p_lng         double precision,
   p_accuracy    real default null,
-  p_description text default null
+  p_description text default null,
+  p_adjusted    boolean default false
 ) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  v_uid uuid := auth.uid();
-  v_id  uuid;
+  v_uid   uuid := auth.uid();
+  v_id    uuid;
+  v_blood text;
 begin
   if v_uid is null then
     raise exception 'not_authenticated' using errcode = '28000';
@@ -271,20 +286,46 @@ begin
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
 
-  insert into public.emergency_alerts (user_id, type, description, lat, lng, accuracy_m)
-  values (v_uid, p_type, nullif(btrim(p_description), ''), p_lat, p_lng, p_accuracy)
+  select blood_type into v_blood from public.profiles where id = v_uid;
+
+  insert into public.emergency_alerts
+    (user_id, type, description, lat, lng, accuracy_m, reporter_blood_type, location_adjusted)
+  values
+    (v_uid, p_type, nullif(btrim(p_description), ''), p_lat, p_lng, p_accuracy, v_blood, coalesce(p_adjusted, false))
   returning id into v_id;
 
-  -- Quien reporta también queda "ubicado" ahora mismo.
-  update public.profiles
-     set last_lat = p_lat, last_lng = p_lng, location_updated_at = now()
-   where id = v_uid;
+  if not coalesce(p_adjusted, false) then
+    update public.profiles
+       set last_lat = p_lat, last_lng = p_lng, location_updated_at = now()
+     where id = v_uid;
+  end if;
 
   return v_id;
 end;
 $$;
 
+-- Adjunta el mensaje de voz a la alerta propia (una sola vez, máx. 30 s).
+create or replace function public.attach_alert_audio(
+  p_alert_id uuid, p_path text, p_duration_ms integer
+) returns void
+language plpgsql security definer set search_path = ''
+as $$
+declare v_uid uuid := auth.uid();
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  if p_path not like v_uid::text || '/%' or p_duration_ms not between 300 and 30000 then
+    raise exception 'invalid_audio' using errcode = '22023';
+  end if;
+  update public.emergency_alerts
+     set audio_path = p_path, audio_duration_ms = p_duration_ms
+   where id = p_alert_id and user_id = v_uid and status = 'active' and audio_path is null;
+end;
+$$;
+
 -- Alertas activas cerca de mí (más las mías), con distancia y respuestas.
+drop function if exists public.nearby_alerts(numeric);
 create or replace function public.nearby_alerts(p_radius_km numeric default null)
 returns table (
   id            uuid,
@@ -298,7 +339,11 @@ returns table (
   dist_km       double precision,
   responders    integer,
   i_responded   boolean,
-  is_mine       boolean
+  is_mine       boolean,
+  reporter_blood_type text,
+  audio_path    text,
+  audio_duration_ms integer,
+  location_adjusted boolean
 )
 language sql stable security definer set search_path = ''
 as $$
@@ -310,7 +355,8 @@ as $$
       where r.alert_id = a.id and r.status = 'on_the_way'),
     exists (select 1 from public.alert_responses r
              where r.alert_id = a.id and r.user_id = me.id and r.status = 'on_the_way'),
-    a.user_id = me.id
+    a.user_id = me.id,
+    a.reporter_blood_type, a.audio_path, a.audio_duration_ms, a.location_adjusted
   from public.emergency_alerts a
   join public.profiles p on p.id = a.user_id
   join public.profiles me on me.id = auth.uid()
@@ -379,14 +425,16 @@ $$;
 
 -- Permisos: solo usuarios con sesión pueden llamar las funciones.
 revoke all on function public.update_my_location(double precision, double precision) from public, anon;
-revoke all on function public.create_alert(text, double precision, double precision, real, text) from public, anon;
+revoke all on function public.create_alert(text, double precision, double precision, real, text, boolean) from public, anon;
+revoke all on function public.attach_alert_audio(uuid, text, integer) from public, anon;
 revoke all on function public.nearby_alerts(numeric) from public, anon;
 revoke all on function public.respond_to_alert(uuid, text) from public, anon;
 revoke all on function public.close_alert(uuid, text) from public, anon;
 revoke all on function public.is_near_me(double precision, double precision) from public, anon;
 revoke all on function public.profile_ok() from public, anon;
 grant execute on function public.update_my_location(double precision, double precision) to authenticated;
-grant execute on function public.create_alert(text, double precision, double precision, real, text) to authenticated;
+grant execute on function public.create_alert(text, double precision, double precision, real, text, boolean) to authenticated;
+grant execute on function public.attach_alert_audio(uuid, text, integer) to authenticated;
 grant execute on function public.nearby_alerts(numeric) to authenticated;
 grant execute on function public.respond_to_alert(uuid, text) to authenticated;
 grant execute on function public.close_alert(uuid, text) to authenticated;

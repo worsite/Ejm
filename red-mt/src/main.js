@@ -3,9 +3,9 @@ import './styles.css';
 import { h, icon, toast, spinner, setChildren } from './lib/dom.js';
 import { backend, isDemo } from './lib/backend/index.js';
 import { createLocationService } from './lib/geo.js';
-import { alerts } from './lib/alerts.js';
+import { alerts, voiceItem } from './lib/alerts.js';
 import { connection } from './lib/connection.js';
-import { unlockAudio, playAlertSound } from './lib/sound.js';
+import { unlockAudio, playAlertSound, sound } from './lib/sound.js';
 import { showNotification } from './lib/notify.js';
 import { radio } from './lib/radio.js';
 import { ALERT_TYPES } from './lib/constants.js';
@@ -91,6 +91,12 @@ function startServices() {
       playAlertSound();
       showNotification('Red MT · Alerta cercana', `${t.label} a ${formatDistance(a.dist_km)} de ti`);
       toast(`Alerta cercana: ${t.label}, a ${formatDistance(a.dist_km)} de ti`, 'danger', 8000);
+    },
+    // La víctima cuenta qué pasa: su mensaje de voz suena solo (si el sonido está activado).
+    audio: (a) => {
+      if (!sound.enabled) return;
+      toast(`Mensaje de voz de ${a.reporter_name}`, 'danger', 5000);
+      radio.playPriority(voiceItem(a));
     },
   });
   alerts.subscribe(updateBadge);

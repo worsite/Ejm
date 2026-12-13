@@ -107,7 +107,7 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
         try { await backend.demo.simulateNearbyAlert(); toast('Alerta de prueba creada a ~500 m.'); } catch (e) { toast(e.message, 'danger'); }
       } }, 'Simular alerta cercana')),
     h('section', { class: 'stack' },
-      h('p', { class: 'xs muted' }, 'Red MT no reemplaza a las líneas oficiales de emergencia. Tus datos médicos y de contacto solo los ves tú.'),
+      h('p', { class: 'xs muted' }, 'Red MT no reemplaza a las líneas oficiales de emergencia. Tu contacto y tu edad son privados. Tu nombre y tipo de sangre los ven las personas cercanas solo cuando reportas una emergencia.'),
       h('button', { type: 'button', class: 'btn ghost block danger-text', id: 'logout', onClick: onSignOut }, icon('logout', 20), 'Cerrar sesión')),
   );
   return { el: root, destroy() { offs.forEach((f) => f()); } };
