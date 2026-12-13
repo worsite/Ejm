@@ -37,7 +37,23 @@ export function prettyPhone(phone) {
   return `+${pre.code} ${groups.join(' ')}`;
 }
 
-/** Correo técnico para Supabase Auth a partir del teléfono (ver README). */
-export function phoneToAuthEmail(phone, domain = 'redmt.app') {
-  return `${phone.replace(/\D/g, '')}@${domain}`;
+/**
+ * Correo técnico para Supabase Auth a partir del teléfono.
+ * - Con un buzón real ("redmtapp@gmail.com") usa subdirecciones: redmtapp+573001234567@gmail.com
+ *   (pasa la validación de Supabase y cada teléfono es una identidad distinta).
+ * - Con un dominio ("redmt.app") usa 573001234567@redmt.app.
+ */
+export function phoneToAuthEmail(phone, base = 'redmt.app') {
+  const digits = phone.replace(/\D/g, '');
+  if (base.includes('@')) {
+    const [local, domain] = base.split('@');
+    return `${local}+${digits}@${domain}`;
+  }
+  return `${digits}@${base}`;
+}
+
+/** Inverso de phoneToAuthEmail: recupera "+573001234567" del correo técnico. */
+export function authEmailToPhone(email) {
+  const local = String(email).split('@')[0];
+  return '+' + local.replace(/^.*\+/, '').replace(/\D/g, '');
 }

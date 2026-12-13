@@ -28,7 +28,7 @@ La privacidad se aplica **en la base de datos** (RLS): aunque alguien llame a la
 1. Crea un proyecto en [supabase.com](https://supabase.com).
 2. **SQL Editor → New query**, pega todo `supabase/schema.sql` y pulsa **Run**. (Se puede ejecutar varias veces sin problema.)
 3. **Authentication → Providers → Email**: desactiva **"Confirm email"**.
-   > La app convierte el celular en un correo técnico (`573001234567@redmt.app`) para usar el login con contraseña de Supabase sin pagar SMS. Ese correo no recibe mensajes. Ver "Pendientes".
+   > La app convierte el celular en un correo técnico (por ejemplo `redmtapp+573001234567@gmail.com`, ver `GUIA-NETLIFY.md`) para usar el login con contraseña de Supabase sin pagar SMS. Ese correo no recibe mensajes. Ver "Pendientes".
 4. **Project Settings → API**: copia *Project URL* y la clave **anon**.
 
 ## 2. Correr la app

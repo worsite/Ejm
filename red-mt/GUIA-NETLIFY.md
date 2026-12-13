@@ -8,10 +8,21 @@ Tiempo estimado: 20–30 minutos. Necesitas: cuenta de GitHub (ya la tienes), y 
 2. Espera 1–2 min a que termine de crearse.
 3. Menú izquierdo **SQL Editor → New query**. Abre `red-mt/supabase/schema.sql`, copia TODO, pégalo y pulsa **Run**. Debe decir *Success*.
 4. **Authentication → Sign In / Providers → Email**: apaga **Confirm email** y guarda.
-5. **Project Settings → API**. Copia dos valores (los usarás en el paso 3):
+5. **Limpia intentos fallidos:** si ya intentaste registrarte, ve a **Authentication → Users** y borra esos usuarios (si no, dirá "ya registrado"). Si viste *email rate limit exceeded*, espera ~1 hora o usa otro número.
+6. **Project Settings → API**. Copia dos valores (los usarás en el paso 3):
    - **Project URL** (`https://xxxx.supabase.co`)
    - **anon public** key  ← esta sí. **Nunca** uses la `service_role`.
-6. Verifica el tiempo real: **Database → Publications → supabase_realtime** debe listar `emergency_alerts`, `alert_responses` y `radio_messages` (el SQL ya los agrega).
+7. Verifica el tiempo real: **Database → Publications → supabase_realtime** debe listar `emergency_alerts`, `alert_responses` y `radio_messages` (el SQL ya los agrega).
+
+### Correo técnico de las cuentas (importante)
+
+La app convierte el celular en un correo para el login con contraseña de Supabase. Supabase **rechaza correos de dominios inventados** (error *Email address "…" is invalid*), así que usamos un buzón real con subdirecciones:
+
+1. Crea un **Gmail nuevo solo para la app** (ejemplo `redmtapp@gmail.com`). No uses el tuyo personal: el valor queda visible en el código de la web.
+2. Ese buzón nunca recibe nada si "Confirm email" está apagado; es solo un identificador válido. Cada celular queda como `redmtapp+57300…@gmail.com`.
+3. Lo configuras en Netlify (paso 2.3) como `VITE_AUTH_EMAIL_BASE`.
+
+> Si ya ejecutaste el SQL antes, **vuelve a ejecutar `schema.sql` completo**: se actualizó la función que crea el perfil.
 
 ## Paso 2 · Netlify (publicar la app)
 
@@ -26,6 +37,7 @@ Tiempo estimado: 20–30 minutos. Necesitas: cuenta de GitHub (ya la tienes), y 
 3. Antes de desplegar, abre **Add environment variables** y crea:
    - `VITE_SUPABASE_URL` = tu Project URL
    - `VITE_SUPABASE_ANON_KEY` = tu clave anon
+   - `VITE_AUTH_EMAIL_BASE` = el Gmail nuevo (ej. `redmtapp@gmail.com`)
 4. **Deploy**. Al terminar te da una URL `https://algo.netlify.app` (con HTTPS, imprescindible para ubicación y micrófono).
 
 > Si cambias las variables después, hay que ir a **Deploys → Trigger deploy → Clear cache and deploy site**: Vite las incrusta al compilar.
@@ -56,7 +68,8 @@ Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar t
 
 | Síntoma | Causa probable |
 |---|---|
-| "Tu proyecto exige confirmar el correo" | Falta apagar *Confirm email* (Paso 1.4) |
+| "Tu proyecto exige confirmar el correo" o *email rate limit exceeded* | Falta apagar *Confirm email* (Paso 1.4). Borra los usuarios fallidos y espera si el límite sigue |
+| *Email address … is invalid* | Falta `VITE_AUTH_EMAIL_BASE` con un Gmail real (y redesplegar con *Clear cache*) |
 | Chip "Reconectando…" permanente | Realtime sin tablas (Paso 1.6) o URL/clave mal copiadas |
 | No pide ubicación / micrófono | Estás en `http://` o en un archivo local; usa la URL de Netlify |
 | Sin sonido en iPhone | Toca la pantalla una vez; quita el modo silencio; sube el volumen |

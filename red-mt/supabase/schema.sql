@@ -85,14 +85,15 @@ create trigger profiles_touch before update on public.profiles
   for each row execute function public.touch_updated_at();
 
 -- Crea el perfil automáticamente cuando alguien se registra.
--- El teléfono se deriva del correo técnico "<dígitos>@<dominio>" que usa la app,
--- así el teléfono del perfil siempre coincide con la identidad de login.
+-- El teléfono se deriva del correo técnico que usa la app ("<dígitos>@dominio" o
+-- "buzon+<dígitos>@gmail.com"), así el teléfono del perfil siempre coincide con la
+-- identidad de login y no depende de lo que envíe el cliente.
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  v_digits text := split_part(new.email, '@', 1);
+  v_digits text := regexp_replace(split_part(new.email, '@', 1), '^.*\+', '');
   v_name   text := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'display_name', '')), '');
 begin
   insert into public.profiles (id, phone, display_name)

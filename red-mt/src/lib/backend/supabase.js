@@ -1,18 +1,21 @@
 // Backend real: Supabase (Auth + Postgres con RLS + Realtime + Storage).
 // Todas las reglas de seguridad viven en supabase/schema.sql, no aquí.
 import { createClient } from '@supabase/supabase-js';
-import { phoneToAuthEmail } from '../phone.js';
+import { phoneToAuthEmail, authEmailToPhone } from '../phone.js';
 import { connection } from '../connection.js';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const domain = import.meta.env.VITE_AUTH_EMAIL_DOMAIN || 'redmt.app';
+// Buzón real (recomendado) o dominio. Ver GUIA-NETLIFY.md.
+const domain = import.meta.env.VITE_AUTH_EMAIL_BASE || import.meta.env.VITE_AUTH_EMAIL_DOMAIN || 'redmt.app';
 
 export const supabaseConfigured = Boolean(url && key);
 
 /** Convierte errores de Supabase en mensajes claros en español. */
 function friendly(err) {
   const msg = String(err?.message || err || '');
+  if (/rate limit/i.test(msg)) return 'Supabase está intentando enviar un correo de confirmación. Apaga "Confirm email" en Authentication → Providers → Email y espera una hora si el límite sigue activo.';
+  if (/is invalid|email_address_invalid/i.test(msg)) return 'Supabase rechazó el correo técnico de la cuenta. Configura VITE_AUTH_EMAIL_BASE con un Gmail real (ver GUIA-NETLIFY.md).';
   if (/Invalid login credentials/i.test(msg)) return 'Teléfono o contraseña incorrectos.';
   if (/already registered|already been registered/i.test(msg)) return 'Ese teléfono ya tiene una cuenta. Inicia sesión.';
   if (/Password should be at least/i.test(msg)) return 'La contraseña debe tener al menos 8 caracteres.';
@@ -29,7 +32,7 @@ export function createSupabaseBackend() {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   });
   let uid = null;
-  const userFrom = (session) => (session ? { id: session.user.id, phone: '+' + session.user.email.split('@')[0] } : null);
+  const userFrom = (session) => (session ? { id: session.user.id, phone: authEmailToPhone(session.user.email) } : null);
 
   const rpc = async (fn, args) => {
     const { data, error } = await sb.rpc(fn, args);

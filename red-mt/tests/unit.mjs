@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { haversineKm, formatDistance, timeAgo } from '../src/lib/geo.js';
-import { normalizePhone, emergencyNumberFor, phoneToAuthEmail, prettyPhone } from '../src/lib/phone.js';
+import { normalizePhone, emergencyNumberFor, phoneToAuthEmail, authEmailToPhone, prettyPhone } from '../src/lib/phone.js';
 import { heardChannels } from '../src/lib/constants.js';
 
 test('haversine: ~0.98 km por 0.0088° de latitud y 0 en el mismo punto', () => {
@@ -43,4 +43,9 @@ test('canal general escucha todo; los demás solo el suyo', () => {
 test('prettyPhone', () => {
   assert.equal(prettyPhone('+573001234567'), '+57 300 123 4567');
   assert.equal(prettyPhone('+14155550123'), '+1 415 555 0123');
+});
+test('correo técnico: dominio y buzón con subdirección, y vuelta al teléfono', () => {
+  assert.equal(phoneToAuthEmail('+573114055230', 'redmtapp@gmail.com'), 'redmtapp+573114055230@gmail.com');
+  assert.equal(authEmailToPhone('redmtapp+573114055230@gmail.com'), '+573114055230');
+  assert.equal(authEmailToPhone('573114055230@redmt.app'), '+573114055230');
 });
