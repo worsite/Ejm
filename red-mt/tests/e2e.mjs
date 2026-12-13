@@ -202,11 +202,12 @@ try {
     await shot('08-map');
   });
 
-  await step('diagnóstico: servidor, HTTPS, ubicación, micrófono y sonido', async () => {
+  await step('diagnóstico: HTTPS, ubicación, micrófono y sonido', async () => {
     await page.getByRole('button', { name: 'Perfil' }).click();
     await page.locator('#diag').waitFor();
     const t = await page.locator('#diag').innerText();
-    for (const k of ['Servidor', 'Conexión segura', 'Ubicación', 'Micrófono', 'Sonido de alerta', 'Avisos en pantalla']) assert.match(t, new RegExp(k));
+    assert.doesNotMatch(t, /Servidor|Conectado a Supabase/, 'no se muestra el estado del servidor');
+    for (const k of ['Conexión segura', 'Ubicación', 'Micrófono', 'Sonido de alerta', 'Alertas con la app cerrada', 'Avisos en pantalla']) assert.match(t, new RegExp(k));
     await page.locator('#diag-sound').click();   // reproduce la sirena sin errores
     await page.locator('#diag').getByText('Permitido.').waitFor();
     await shot('08b-diag');

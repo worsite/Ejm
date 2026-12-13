@@ -8,6 +8,7 @@ import { BLOOD_TYPES } from '../lib/constants.js';
 import { prettyPhone, normalizePhone, PREFIXES } from '../lib/phone.js';
 import { phoneField } from './fields.js';
 import { showEmailSheet } from './recovery.js';
+import { pushState, enablePush, disablePush, isIOS, isStandalone, canPromptInstall, promptInstall } from '../lib/push.js';
 
 export function profileView({ getProfile, setProfile, loc, onSignOut }) {
   const p = getProfile();
@@ -67,13 +68,33 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
       ok === true ? h('span', { class: 'sr-only' }, 'Correcto') : ok === false ? h('span', { class: 'sr-only' }, 'Con problemas') : null,
       action);
   }
+  let push = 'off';
+  const refreshPush = () => pushState().then((st) => { push = st; paintDiag(); });
+  function pushRow() {
+    const msg = {
+      on: 'Activadas: te avisamos aunque cierres la app.',
+      off: 'Actívalas para recibir alertas cercanas con la app cerrada.',
+      denied: 'Bloqueadas en el navegador: permítelas en los ajustes del sitio.',
+      unsupported: 'Este navegador no las permite. Prueba con Chrome en Android.',
+      unconfigured: 'Falta configurar el servicio en el servidor (ver guía).',
+      'needs-install': 'En iPhone primero instala la app: Compartir → Agregar a pantalla de inicio.',
+      demo: 'Disponible al conectar Supabase.',
+    }[push];
+    const action = push === 'off' || push === 'on'
+      ? h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-push', onClick: async (ev) => {
+          ev.currentTarget.disabled = true;
+          try { push === 'on' ? await disablePush() : await enablePush(); } catch (e) { toast(e.message, 'danger', 5000); }
+          refreshPush();
+        } }, push === 'on' ? 'Desactivar' : 'Activar')
+      : null;
+    return row('Alertas con la app cerrada', push === 'on' ? true : push === 'off' ? null : false, msg, action);
+  }
   function paintDiag() {
     const pos = loc.state.pos;
     const conn = connection.status();
     const mic = radio.state.mic;
     const notif = notificationStatus();
     setChildren(diag,
-      row('Servidor', isDemo ? null : conn === 'online', isDemo ? 'Modo demo (sin Supabase): nadie más puede oírte ni verte.' : conn === 'online' ? 'Conectado a Supabase en tiempo real.' : conn === 'connecting' ? 'Reconectando…' : 'Sin internet.'),
       row('Conexión segura (HTTPS)', window.isSecureContext, window.isSecureContext ? 'Ubicación y micrófono disponibles.' : 'Sin HTTPS el navegador bloquea ubicación y micrófono.'),
       row('Ubicación', loc.state.status === 'granted' && Boolean(pos), pos ? `Activa · ±${Math.round(pos.accuracy || 0)} m` : 'Sin señal o sin permiso.'),
       row('Micrófono', mic === 'granted', mic === 'granted' ? 'Permitido.' : mic === 'denied' ? 'Bloqueado en el navegador.' : mic === 'unsupported' ? 'No compatible con este navegador.' : 'Falta dar permiso.',
@@ -82,13 +103,28 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
         h('div', { class: 'row' },
           h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-sound', onClick: () => { unlockAudio(); const ok = playAlertSound({ force: true }); if (!ok) toast('Si no oyes nada, sube el volumen o quita el modo silencio.'); paintDiag(); } }, 'Probar'),
           h('button', { type: 'button', class: 'btn ghost sm', role: 'switch', 'aria-checked': String(sound.enabled), 'aria-label': 'Sonido de alerta', onClick: () => { sound.enabled = !sound.enabled; paintDiag(); } }, sound.enabled ? 'Sí' : 'No'))),
+      pushRow(),
       row('Avisos en pantalla', notif === 'granted', notif === 'granted' ? 'Activos cuando la app queda en segundo plano.' : notif === 'denied' ? 'Bloqueados en el navegador.' : notif === 'unsupported' ? 'No compatible.' : 'Para ver alertas con la pantalla apagada (la app debe seguir abierta).',
         notif === 'default' ? h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-notif', onClick: async () => { await enableNotifications(); paintDiag(); } }, 'Activar') : null),
     );
   }
-  paintDiag();
+  paintDiag(); refreshPush();
   const offs = [loc.subscribe(paintDiag), connection.subscribe(paintDiag), radio.subscribe(paintDiag)];
   radio.checkMic();
+
+  function installCard() {
+    const body = isStandalone()
+      ? h('p', { class: 'small' }, '✓ Red MT está instalada en este celular.')
+      : canPromptInstall()
+        ? h('button', { type: 'button', class: 'btn ghost block', id: 'install-app', onClick: promptInstall }, 'Instalar Red MT en este celular')
+        : h('p', { class: 'small muted' }, isIOS
+          ? 'En iPhone (Safari): toca Compartir y luego "Agregar a pantalla de inicio".'
+          : 'En Android (Chrome): abre el menú ⋮ y elige "Instalar app" o "Agregar a pantalla de inicio".');
+    return h('section', { class: 'card stack' },
+      h('h2', { class: 'section-title' }, 'Instalar en el celular'),
+      h('p', { class: 'small muted' }, 'Instalada se abre como una app y puede avisarte de las alertas aunque esté cerrada.'),
+      body);
+  }
 
   const locChip = () => {
     const s = loc.state.status;
@@ -107,6 +143,7 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
       h('p', { class: 'small muted' }, 'Tu sesión queda guardada en este dispositivo: no tendrás que poner la contraseña cada vez. Si la olvidas, te enviamos un código a tu correo de recuperación.'),
       h('p', { class: 'small' }, h('strong', null, 'Correo: '), emailShown),
       h('button', { type: 'button', class: 'btn ghost block', id: 'change-email', onClick: () => showEmailSheet({ current: p.recovery_email, onSaved: (v) => { p.recovery_email = v; setProfile({ ...p, recovery_email: v }); emailShown.textContent = v; } }) }, icon('shieldcheck', 20), 'Cambiar correo de recuperación')),
+    installCard(),
     isDemo && h('section', { class: 'card stack' },
       h('h2', { class: 'section-title' }, 'Herramientas de demo'),
       h('p', { class: 'small muted' }, 'Para ver cómo se siente una alerta cercana sin necesitar a otra persona.'),

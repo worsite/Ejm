@@ -44,6 +44,35 @@ Al registrarse se pide un **correo real**. Si alguien olvida su contraseña, rec
 
 Las cuentas creadas antes de este cambio no tienen correo: al entrar, la app les pide agregarlo.
 
+### Alertas con la app cerrada (notificaciones push)
+
+Con esto, quien activó la opción recibe un aviso en el celular **aunque la app esté cerrada o la pantalla apagada**. Se hace una sola vez:
+
+1. **Claves:** abre en tu computador el archivo `red-mt/herramientas/generar-claves-push.html` y pulsa *Generar claves*. Se crean en tu navegador. Guarda las dos: la **pública** y la **privada** (la privada no la compartas con nadie).
+2. **Edge Function:** en Supabase → **Edge Functions → Deploy a new function → Via Editor**. Ponle de nombre exactamente `send-alert-push`, pega el contenido de `red-mt/supabase/functions/send-alert-push/index.ts` y despliega. En los ajustes de esa función **desactiva "Verify JWT"** (la protege un secreto propio).
+3. **Secrets:** en **Edge Functions → Secrets** agrega:
+   | Nombre | Valor |
+   |---|---|
+   | `VAPID_PUBLIC_KEY` | la clave pública |
+   | `VAPID_PRIVATE_KEY` | la clave privada |
+   | `VAPID_SUBJECT` | `mailto:` + tu correo, por ejemplo `mailto:tucorreo@gmail.com` |
+   | `PUSH_WEBHOOK_SECRET` | una clave larga inventada por ti |
+4. **SQL Editor** (con tus datos; ejecuta `schema.sql` completo antes, si no lo has hecho):
+   ```sql
+   insert into public.app_secrets (key, value) values
+     ('push_function_url',  'https://TU-PROYECTO.supabase.co/functions/v1/send-alert-push'),
+     ('push_webhook_secret','LA-MISMA-CLAVE-QUE-PUSH_WEBHOOK_SECRET')
+   on conflict (key) do update set value = excluded.value;
+   ```
+5. **Netlify:** agrega la variable `VITE_VAPID_PUBLIC_KEY` con la clave **pública** y vuelve a desplegar.
+6. **En cada celular:** abre la app, instálala (Perfil → *Instalar en el celular*) y en **Perfil → Estado del sistema → "Alertas con la app cerrada"** pulsa **Activar** y acepta el permiso.
+
+Importante:
+- **iPhone:** solo funciona con la app instalada en la pantalla de inicio (iOS 16.4 o superior). En Android funciona con Chrome, instalada o no.
+- **El sonido de 10 segundos solo suena con la app abierta.** Con la app cerrada, el sistema operativo reproduce su propio sonido de notificación (los navegadores no permiten elegir otro) y el celular vibra fuerte; la notificación queda fija hasta que la toquen. Al tocarla, la app se abre y suena la alerta de 10 s. Para que suene tu audio con la app cerrada haría falta una app nativa (Android/iOS), que es otro proyecto.
+- No recibirá el aviso quien no haya compartido su ubicación en los últimos 30 minutos ni quien esté fuera del radio.
+- Si el celular tiene "No molestar" o ahorro de batería extremo, Android puede retrasar los avisos.
+
 ## Paso 2 · Netlify (publicar la app)
 
 1. Entra a <https://app.netlify.com> → **Add new site → Import an existing project → GitHub** y autoriza el repositorio `worsite/ejm`.
@@ -84,6 +113,7 @@ Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar t
 | 8 | B cambia a **Emergencias**; A habla en **Movilidad** | B **no** lo oye. Con B en **General**, sí |
 | 9 | Cerrar sesión → *¿Olvidaste tu contraseña?* → celular + correo → llega un código de 6 dígitos al correo → código + contraseña nueva | Entra con la nueva. El código sirve una sola vez; con datos que no coinciden no llega nada |
 | 10 | Cerrar la app por completo y abrirla otra vez | Entra directo, **sin pedir contraseña** |
+| 12 | Con la alerta push configurada: B activa *Alertas con la app cerrada* y cierra la app por completo. A envía una alerta | A B le llega la notificación con el tipo y la distancia; al tocarla se abre la app y suena la alerta |
 | 11 | Subir el radio en *Perfil* a 1 km y alejar a B | B deja de recibir alertas de A |
 
 ### Si algo falla

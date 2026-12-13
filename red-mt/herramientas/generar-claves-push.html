@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Generar claves VAPID · Red MT</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;line-height:1.5}
+textarea{width:100%;font-family:monospace;font-size:13px;padding:8px}button{padding:12px 20px;font-size:16px}
+.warn{background:#fee2e2;padding:10px 14px;border-radius:8px}</style></head><body>
+<h1>Claves para las alertas con la app cerrada</h1>
+<p>Se generan <b>en tu navegador</b>: no se envían a ningún lado. Guárdalas tú.</p>
+<button id="go">Generar claves</button>
+<div id="out" hidden>
+<h3>Clave pública → Netlify: <code>VITE_VAPID_PUBLIC_KEY</code> y Supabase secret <code>VAPID_PUBLIC_KEY</code></h3>
+<textarea id="pub" rows="3" readonly></textarea>
+<h3>Clave privada → solo Supabase secret <code>VAPID_PRIVATE_KEY</code></h3>
+<textarea id="priv" rows="2" readonly></textarea>
+<p class="warn">La clave privada es secreta: no la pegues en Netlify, en el código ni en chats.</p>
+</div>
+<script>
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0));
+document.getElementById('go').onclick = async () => {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const pub = new Uint8Array(65); pub[0] = 4; pub.set(fromB64u(jwk.x), 1); pub.set(fromB64u(jwk.y), 33);
+  document.getElementById('pub').value = b64u(pub);
+  document.getElementById('priv').value = jwk.d;
+  document.getElementById('out').hidden = false;
+};
+</script></body></html>

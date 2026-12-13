@@ -96,6 +96,11 @@ export function createSupabaseBackend() {
       async setEmail(email) { await rpc('set_recovery_email', { p_email: email }); },
     },
 
+    push: {
+      async save({ endpoint, p256dh, auth }) { await rpc('save_push_subscription', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth }); },
+      async remove(endpoint) { await rpc('delete_push_subscription', { p_endpoint: endpoint }); },
+    },
+
     profile: {
       async get() {
         const { data, error } = await sb.from('profiles').select('*').eq('id', uid).single();

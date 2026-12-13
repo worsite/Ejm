@@ -7,6 +7,7 @@ import { alerts, voiceItem } from './lib/alerts.js';
 import { connection } from './lib/connection.js';
 import { unlockAudio, playAlertSound, sound } from './lib/sound.js';
 import { showNotification } from './lib/notify.js';
+import { syncPush, detachPush } from './lib/push.js';
 import { radio } from './lib/radio.js';
 import { ALERT_TYPES } from './lib/constants.js';
 import { formatDistance } from './lib/geo.js';
@@ -140,11 +141,13 @@ async function onAuthed(user) {
   navigator.storage?.persist?.().catch(() => {});   // pide al navegador no borrar la sesión guardada
   try { await loadProfile(); } catch (e) { toast(e.message, 'danger'); }
   loc.check();
+  syncPush();
   route();
 }
 
 async function signOut() {
   stopServices(); loc.stop();
+  await detachPush();
   await backend.auth.signOut();
   ctx.user = null; ctx.profile = null; ctx.tab = 'alerts';
   route();
@@ -175,6 +178,19 @@ const unlockAll = () => { unlockAudio(); radio.unlockPlayer(); };
 function resync() { if (ctx.servicesOn) { alerts.refresh(); radio.load(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
 window.addEventListener('online', resync);
+
+// Al tocar la notificación con la app ya abierta: suena la alerta y se muestra la lista.
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data?.t !== 'alert-click') return;
+  playAlertSound();
+  if (ctx.user && ctx.tab !== 'alerts') { ctx.tab = 'alerts'; route(); }
+  resync();
+});
+// Si la notificación abrió la app desde cero, intentamos sonar (el navegador puede exigir un toque).
+if (new URLSearchParams(location.search).has('alerta')) {
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => playAlertSound(), 1500);
+}
 
 boot();
 

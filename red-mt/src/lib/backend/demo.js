@@ -82,6 +82,8 @@ export function createDemoBackend() {
       async setEmail(email) { saveUser({ ...current(), recovery_email: email }); },
     },
 
+    push: { async save() {}, async remove() {} },
+
     profile: {
       async get() { return withCompleted(current()); },
       async save(patch) {

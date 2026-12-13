@@ -93,3 +93,6 @@ red-mt/
 ├── public/                  ← manifest PWA, icono, service worker
 └── tests/                   ← unit.mjs y e2e.mjs
 ```
+
+## Alertas con la app cerrada
+Web Push: tabla `push_subscriptions`, trigger sobre `emergency_alerts` → Edge Function `supabase/functions/send-alert-push` → notificación a quienes están dentro del radio. Pasos en GUIA-NETLIFY.md. El sonido de 10 s solo suena con la app abierta; cerrada, el sistema usa su sonido de notificación.

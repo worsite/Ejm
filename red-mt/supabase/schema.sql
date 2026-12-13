@@ -739,6 +739,114 @@ grant execute on function public.set_recovery_email(text) to authenticated;
 
 
 -- -----------------------------------------------------------------------------
+-- 6c. Alertas con la app CERRADA (notificaciones push)
+-- -----------------------------------------------------------------------------
+-- Cada dispositivo que activa "Alertas con la app cerrada" guarda aquí su suscripción.
+-- Al crearse una alerta, un trigger avisa a la Edge Function `send-alert-push`, que envía
+-- la notificación a las personas cercanas. Ver GUIA-NETLIFY.md (paso "Alertas con la app cerrada").
+create table if not exists public.push_subscriptions (
+  endpoint   text primary key check (endpoint like 'https://%' and char_length(endpoint) <= 1000),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  p256dh     text not null check (char_length(p256dh) <= 200),
+  auth       text not null check (char_length(auth) <= 100),
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subscriptions_user_idx on public.push_subscriptions (user_id);
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+
+-- Guarda (o reasigna a la persona actual) la suscripción de este dispositivo.
+create or replace function public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  insert into public.push_subscriptions (endpoint, user_id, p256dh, auth)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update
+    set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end;
+$$;
+
+create or replace function public.delete_push_subscription(p_endpoint text)
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  delete from public.push_subscriptions where endpoint = p_endpoint and user_id = auth.uid();
+end;
+$$;
+
+-- Suscripciones de quienes están dentro del radio de una alerta (sin quien la reporta).
+-- Solo la usa la Edge Function (rol service_role).
+create or replace function public.push_targets(p_alert uuid)
+returns table (endpoint text, p256dh text, auth text, alert_type text, dist_km double precision)
+language sql stable security definer set search_path = ''
+as $$
+  select s.endpoint, s.p256dh, s.auth, a.type,
+         public.distance_km(p.last_lat, p.last_lng, a.lat, a.lng)
+    from public.emergency_alerts a
+    join public.profiles p on p.id <> a.user_id
+    join public.push_subscriptions s on s.user_id = p.id
+   where a.id = p_alert
+     and a.status = 'active'
+     and p.last_lat is not null
+     and p.location_updated_at > now() - interval '30 minutes'
+     and public.distance_km(p.last_lat, p.last_lng, a.lat, a.lng) <= p.alert_radius_km;
+$$;
+
+-- Trigger: al crear una alerta, avisa a la Edge Function. Nunca bloquea la alerta si algo falla.
+create or replace function public.notify_alert_push()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_url    text;
+  v_secret text;
+begin
+  select value into v_url    from public.app_secrets where key = 'push_function_url';
+  select value into v_secret from public.app_secrets where key = 'push_webhook_secret';
+  if v_url is null or v_secret is null then
+    return new;     -- push sin configurar: la app sigue funcionando (alertas con la app abierta)
+  end if;
+  begin
+    perform net.http_post(
+      url     := v_url,
+      headers := jsonb_build_object('content-type', 'application/json', 'x-webhook-secret', v_secret),
+      body    := jsonb_build_object('alert_id', new.id)
+    );
+  exception when others then
+    raise warning 'Red MT: no se pudo avisar al servicio push: %', sqlerrm;
+  end;
+  return new;
+end;
+$$;
+
+drop trigger if exists emergency_alerts_push on public.emergency_alerts;
+create trigger emergency_alerts_push after insert on public.emergency_alerts
+  for each row execute function public.notify_alert_push();
+
+revoke all on function public.save_push_subscription(text, text, text) from public, anon;
+revoke all on function public.delete_push_subscription(text) from public, anon;
+revoke all on function public.push_targets(uuid) from public, anon, authenticated;
+revoke all on function public.notify_alert_push() from public, anon, authenticated;
+grant execute on function public.save_push_subscription(text, text, text) to authenticated;
+grant execute on function public.delete_push_subscription(text) to authenticated;
+grant execute on function public.push_targets(uuid) to service_role;
+grant select, delete on public.push_subscriptions to service_role;
+grant select on public.app_secrets to service_role;
+
+-- CONFIGURACIÓN DEL PUSH (una vez, en el SQL Editor):
+--   insert into public.app_secrets (key, value) values
+--     ('push_function_url',  'https://TU-PROYECTO.supabase.co/functions/v1/send-alert-push'),
+--     ('push_webhook_secret','INVENTA-UNA-CLAVE-LARGA-ALEATORIA')
+--   on conflict (key) do update set value = excluded.value;
+
+
+-- -----------------------------------------------------------------------------
 -- 7. Realtime: la app se entera al instante de alertas y mensajes nuevos
 -- -----------------------------------------------------------------------------
 do $$
