@@ -70,7 +70,7 @@ Las cuentas creadas antes de este cambio no tienen correo: al entrar, la app les
 
 ## Paso 4 · Plan de pruebas (en este orden)
 
-Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar todo en verde (Servidor, HTTPS, Ubicación, Micrófono, Sonido). Pulsa *Probar* en sonido: debe sonar la sirena.
+Antes de nada, en cada celular: **Perfil → Estado del sistema** debe mostrar todo en verde (Servidor, HTTPS, Ubicación, Micrófono, Sonido). Pulsa *Probar* en sonido: debe sonar tu sonido de alerta (10 segundos).
 
 | # | Prueba | Resultado esperado |
 |---|---|---|

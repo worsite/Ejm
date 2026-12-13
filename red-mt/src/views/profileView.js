@@ -78,7 +78,7 @@ export function profileView({ getProfile, setProfile, loc, onSignOut }) {
       row('Ubicación', loc.state.status === 'granted' && Boolean(pos), pos ? `Activa · ±${Math.round(pos.accuracy || 0)} m` : 'Sin señal o sin permiso.'),
       row('Micrófono', mic === 'granted', mic === 'granted' ? 'Permitido.' : mic === 'denied' ? 'Bloqueado en el navegador.' : mic === 'unsupported' ? 'No compatible con este navegador.' : 'Falta dar permiso.',
         mic !== 'granted' && mic !== 'denied' && mic !== 'unsupported' ? h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-mic', onClick: () => radio.enableMic() }, 'Permitir') : null),
-      row('Sonido de alerta', sound.enabled ? (audioState() === 'running' ? true : null) : null, sound.enabled ? 'Activado. Pulsa Probar para oír la sirena.' : 'Silenciado.',
+      row('Sonido de alerta', sound.enabled ? (audioState() === 'running' ? true : null) : null, sound.enabled ? 'Activado. Pulsa Probar para oír la alerta (10 s).' : 'Silenciado.',
         h('div', { class: 'row' },
           h('button', { type: 'button', class: 'btn ghost sm', id: 'diag-sound', onClick: () => { unlockAudio(); const ok = playAlertSound({ force: true }); if (!ok) toast('Si no oyes nada, sube el volumen o quita el modo silencio.'); paintDiag(); } }, 'Probar'),
           h('button', { type: 'button', class: 'btn ghost sm', role: 'switch', 'aria-checked': String(sound.enabled), 'aria-label': 'Sonido de alerta', onClick: () => { sound.enabled = !sound.enabled; paintDiag(); } }, sound.enabled ? 'Sí' : 'No'))),

@@ -26,11 +26,12 @@ try {
   });
   // Espías: cuántas veces se reproduce audio y cuántos osciladores (sirena) se crean.
   await context.addInitScript(() => {
-    window.__plays = []; window.__osc = 0;
+    window.__plays = []; window.__osc = 0; window.__alert = [];
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () { window.__plays.push(String(this.src).slice(0, 30)); return play.call(this); };
     const AC = window.AudioContext;
-    window.AudioContext = class extends AC { createOscillator() { window.__osc++; return super.createOscillator(); } };
+    window.AudioContext = class extends AC { createOscillator() { window.__osc++; return super.createOscillator(); }
+      createBufferSource() { const n = super.createBufferSource(); const st = n.start.bind(n); n.start = (w, o, d) => { window.__alert.push({ dur: d, len: n.buffer && n.buffer.duration }); return st(w, o, d); }; return n; } };
   });
   const page = await context.newPage();
   const errors = [];
@@ -177,7 +178,10 @@ try {
     await page.locator('#demo-sim').click();
     await page.getByRole('button', { name: 'Alertas' }).click();
     await page.getByText('Accidente').first().waitFor();
-    assert.ok(await page.evaluate(() => window.__osc) >= 6, 'debe sonar la sirena al llegar la alerta');
+    await page.waitForFunction(() => window.__alert.length > 0 || window.__osc >= 6, null, { timeout: 5000 }).catch(() => {});
+    const al = await page.evaluate(() => ({ osc: window.__osc, a: window.__alert }));
+    assert.ok(al.a.length > 0 || al.osc >= 6, 'debe sonar la alerta al llegar');
+    if (al.a.length) assert.equal(al.a[0].dur, 10, 'la alerta dura 10 s');
     const card = page.locator('article', { hasText: 'Vecina (demo)' });
     await card.getByText('Sangre A+').waitFor();
     await page.locator('.alert-tip', { hasText: 'Vecina (demo) · A+' }).waitFor();
