@@ -4,7 +4,6 @@
 --  Es re-ejecutable: no borra datos existentes.
 -- =====================================================================
 
-create extension if not exists pgcrypto;
 
 -- ---------------------------------------------------------------------
 -- 1. Perfiles (un perfil por usuario de Supabase Auth)
@@ -41,6 +40,33 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
+-- Si ya existían usuarios antes de correr este script, se les crea su perfil
+-- y, si no hay ningún administrador, el usuario más antiguo pasa a serlo.
+insert into public.profiles (id, nombre, email, rol, activo)
+select u.id, coalesce(nullif(u.raw_user_meta_data->>'nombre',''), split_part(u.email,'@',1)), u.email, 'colaborador', false
+  from auth.users u
+ where not exists (select 1 from public.profiles p where p.id = u.id)
+ order by u.created_at;
+
+update public.profiles set rol = 'admin', activo = true
+ where id = (select p.id from public.profiles p join auth.users u on u.id = p.id order by u.created_at limit 1)
+   and not exists (select 1 from public.profiles where rol = 'admin');
+
+-- Siempre debe quedar al menos un administrador activo
+create or replace function public.guard_profiles()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if old.rol = 'admin' and old.activo
+     and (tg_op = 'DELETE' or new.rol <> 'admin' or not new.activo)
+     and not exists (select 1 from public.profiles where rol = 'admin' and activo and id <> old.id) then
+    raise exception 'Debe quedar al menos un administrador activo';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+drop trigger if exists trg_guard_profiles on public.profiles;
+create trigger trg_guard_profiles before update or delete on public.profiles
+  for each row execute function public.guard_profiles();
+
 -- Funciones de ayuda para las políticas de seguridad
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
@@ -58,7 +84,7 @@ $$;
 create table if not exists public.donaciones (
   id               uuid primary key default gen_random_uuid(),
   tipo             text not null check (tipo in ('monetaria','fisica')),
-  estado           text not null default 'pendiente' check (estado in ('pendiente','confirmada','rechazada')),
+  estado           text not null default 'pendiente' check (estado in ('pendiente','confirmada','rechazada','anulada')),
   fecha            date not null default current_date,
   donante_nombre   text not null,
   donante_contacto text,
@@ -74,6 +100,9 @@ create table if not exists public.donaciones (
   created_at       timestamptz not null default now(),
   constraint monetaria_requiere_monto check (tipo <> 'monetaria' or monto is not null)
 );
+alter table public.donaciones drop constraint if exists donaciones_estado_check;
+alter table public.donaciones add constraint donaciones_estado_check
+  check (estado in ('pendiente','confirmada','rechazada','anulada'));
 create index if not exists donaciones_estado_idx on public.donaciones (estado, fecha desc);
 create index if not exists donaciones_reg_idx    on public.donaciones (registrado_por);
 
@@ -272,6 +301,112 @@ revoke all on function public.rechazar_donacion(uuid, text)  from public, anon;
 grant execute on function public.confirmar_donacion(uuid)       to authenticated;
 grant execute on function public.rechazar_donacion(uuid, text)  to authenticated;
 
+
+-- ---------------------------------------------------------------------
+-- 6b. Guardar donación (crear o editar) de forma ATÓMICA: la donación y sus
+--     artículos se guardan juntos o no se guarda nada. Solo editable mientras
+--     está pendiente (el colaborador sus propias; el administrador cualquiera).
+-- ---------------------------------------------------------------------
+create or replace function public.guardar_donacion(p jsonb)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  v_id    uuid := nullif(p->>'id','')::uuid;
+  d       public.donaciones;
+  v_tipo  text;
+  v_fecha date := coalesce(nullif(p->>'fecha','')::date, current_date);
+  it      jsonb;
+begin
+  if not public.is_member() then raise exception 'Tu cuenta no está activa'; end if;
+  if coalesce(trim(p->>'donante_nombre'),'') = '' then raise exception 'Escribe el nombre del donante'; end if;
+  if v_fecha > current_date + 1 then raise exception 'La fecha no puede ser futura'; end if;
+
+  if v_id is null then
+    v_tipo := p->>'tipo';
+  else
+    select * into d from public.donaciones where id = v_id for update;
+    if not found then raise exception 'Donación no encontrada'; end if;
+    if d.estado <> 'pendiente' then raise exception 'Solo se pueden editar donaciones pendientes'; end if;
+    if not public.is_admin() and d.registrado_por <> auth.uid() then raise exception 'No puedes editar esta donación'; end if;
+    v_tipo := d.tipo;
+  end if;
+
+  if v_tipo not in ('monetaria','fisica') then raise exception 'Tipo de donación inválido'; end if;
+  if v_tipo = 'monetaria' and coalesce((p->>'monto')::numeric, 0) <= 0 then raise exception 'El monto debe ser mayor a 0'; end if;
+  if v_tipo = 'fisica' and coalesce(jsonb_array_length(p->'items'), 0) = 0 then raise exception 'Agrega al menos un artículo'; end if;
+
+  if v_id is null then
+    insert into public.donaciones
+      (tipo, fecha, donante_nombre, donante_contacto, descripcion, monto, metodo_pago, referencia, comprobante_path, registrado_por)
+    values (v_tipo, v_fecha, trim(p->>'donante_nombre'), nullif(trim(p->>'donante_contacto'),''), nullif(trim(p->>'descripcion'),''),
+            case when v_tipo = 'monetaria' then (p->>'monto')::numeric end,
+            case when v_tipo = 'monetaria' then nullif(p->>'metodo_pago','') end,
+            case when v_tipo = 'monetaria' then nullif(trim(p->>'referencia'),'') end,
+            nullif(p->>'comprobante_path',''), auth.uid())
+    returning id into v_id;
+  else
+    update public.donaciones set
+      fecha = v_fecha, donante_nombre = trim(p->>'donante_nombre'),
+      donante_contacto = nullif(trim(p->>'donante_contacto'),''), descripcion = nullif(trim(p->>'descripcion'),''),
+      monto = case when v_tipo = 'monetaria' then (p->>'monto')::numeric end,
+      metodo_pago = case when v_tipo = 'monetaria' then nullif(p->>'metodo_pago','') end,
+      referencia = case when v_tipo = 'monetaria' then nullif(trim(p->>'referencia'),'') end,
+      comprobante_path = coalesce(nullif(p->>'comprobante_path',''), comprobante_path)
+    where id = v_id;
+    delete from public.donacion_items where donacion_id = v_id;
+  end if;
+
+  if v_tipo = 'fisica' then
+    for it in select * from jsonb_array_elements(p->'items') loop
+      if coalesce(trim(it->>'nombre'),'') = '' or coalesce((it->>'cantidad')::numeric, 0) <= 0 then
+        raise exception 'Cada artículo necesita nombre y cantidad mayor a 0';
+      end if;
+      insert into public.donacion_items (donacion_id, nombre, categoria, cantidad, unidad, valor_estimado)
+      values (v_id, trim(it->>'nombre'), coalesce(nullif(it->>'categoria',''), 'Otros'), (it->>'cantidad')::numeric,
+              coalesce(nullif(trim(it->>'unidad'),''), 'unidades'), nullif(it->>'valor_estimado','')::numeric);
+    end loop;
+  end if;
+  return v_id;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 6c. Anular una donación ya confirmada (solo administrador): revierte el
+--     ingreso en tesorería o las entradas al inventario. Si parte de lo
+--     donado ya se entregó, no se puede anular (el stock quedaría negativo).
+-- ---------------------------------------------------------------------
+create or replace function public.anular_donacion(p_id uuid, p_motivo text)
+returns void language plpgsql security definer set search_path = public as $$
+declare d public.donaciones; v_items uuid[]; v_neg record;
+begin
+  if not public.is_admin() then raise exception 'Solo el administrador puede anular donaciones'; end if;
+  if coalesce(trim(p_motivo),'') = '' then raise exception 'Escribe el motivo de la anulación'; end if;
+  select * into d from public.donaciones where id = p_id for update;
+  if not found then raise exception 'Donación no encontrada'; end if;
+  if d.estado <> 'confirmada' then raise exception 'Solo se pueden anular donaciones confirmadas'; end if;
+
+  if d.tipo = 'monetaria' then
+    delete from public.movimientos_tesoreria where donacion_id = p_id;
+  else
+    select array_agg(distinct item_id) into v_items from public.movimientos_inventario where donacion_id = p_id;
+    delete from public.movimientos_inventario where donacion_id = p_id;
+    select i.nombre, s.stock into v_neg
+      from public.items_inventario i
+      join lateral (select coalesce(sum(case when m.tipo = 'entrada' then m.cantidad else -m.cantidad end), 0) as stock
+                      from public.movimientos_inventario m where m.item_id = i.id) s on true
+     where i.id = any(coalesce(v_items, '{}')) and s.stock < 0 limit 1;
+    if found then
+      raise exception 'No se puede anular: parte de "%" ya fue entregada (el stock quedaría en %)', v_neg.nombre, v_neg.stock;
+    end if;
+  end if;
+
+  update public.donaciones set estado = 'anulada', motivo_rechazo = trim(p_motivo),
+         revisado_por = auth.uid(), revisado_at = now() where id = p_id;
+end $$;
+
+revoke all on function public.guardar_donacion(jsonb)       from public, anon;
+revoke all on function public.anular_donacion(uuid, text)   from public, anon;
+grant execute on function public.guardar_donacion(jsonb)       to authenticated;
+grant execute on function public.anular_donacion(uuid, text)   to authenticated;
+
 -- ---------------------------------------------------------------------
 -- 7. Seguridad por filas (RLS)
 -- ---------------------------------------------------------------------
@@ -305,7 +440,8 @@ create policy d_upd on public.donaciones for update to authenticated
   with check (public.is_admin() or (public.is_member() and registrado_por = auth.uid()));
 drop policy if exists d_del on public.donaciones;
 create policy d_del on public.donaciones for delete to authenticated
-  using (public.is_admin() or (public.is_member() and registrado_por = auth.uid() and estado = 'pendiente'));
+  using ((public.is_admin() and estado <> 'confirmada')
+         or (public.is_member() and registrado_por = auth.uid() and estado = 'pendiente'));
 
 -- artículos de la donación
 drop policy if exists di_sel on public.donacion_items;
