@@ -74,11 +74,83 @@ const configurado = CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/TU-PROYECTO|T
 let sb = null, me = null;
 const app = $("#app");
 
+
+/* ---------- Modo sin usuario: base de datos local en el navegador ---------- */
+const LOCAL = !!(window.MT_CONFIG && window.MT_CONFIG.SIN_USUARIO);
+const LOCAL_ME = { id: "local-admin", nombre: "Administrador (sin usuario)", email: "", rol: "admin", activo: true, created_at: new Date().toISOString() };
+function localClient() {
+  const KEY = "mt_local_v1";
+  let DB = {}; try { DB = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  ["donaciones", "donacion_items", "items_inventario", "movimientos_inventario", "movimientos_tesoreria"].forEach(t => DB[t] = DB[t] || []);
+  DB.profiles = [LOCAL_ME];
+  const save = () => localStorage.setItem(KEY, JSON.stringify(DB));
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : "id" + Date.now() + Math.random().toString(36).slice(2));
+  const stockOf = id => DB.movimientos_inventario.filter(m => m.item_id === id).reduce((s, m) => s + (m.tipo === "entrada" ? +m.cantidad : -m.cantidad), 0);
+  const base = t => t === "inventario_stock" ? DB.items_inventario.map(i => ({ ...i, stock: stockOf(i.id) })) : (DB[t] || []);
+  const embed = (t, r) => { r = { ...r };
+    if (t === "donaciones") { r.registrador = DB.profiles.find(p => p.id === r.registrado_por) || null; r.revisor = DB.profiles.find(p => p.id === r.revisado_por) || null; r.donacion_items = DB.donacion_items.filter(i => i.donacion_id === r.id); }
+    if (t === "movimientos_inventario") { const i = DB.items_inventario.find(x => x.id === r.item_id); r.item = i ? { nombre: i.nombre, unidad: i.unidad } : null; }
+    return r; };
+  const nuevo = (t, r) => {
+    const o = { id: uid(), created_at: new Date().toISOString(), ...r };
+    if (t === "donaciones") Object.assign(o, { estado: "pendiente", fecha: r.fecha || hoy(), registrado_por: me.id, revisado_por: null, revisado_at: null, motivo_rechazo: null });
+    if (t === "items_inventario") { o.stock_minimo = r.stock_minimo || 0; if (DB.items_inventario.some(i => i.nombre.toLowerCase() === o.nombre.toLowerCase() && i.unidad.toLowerCase() === o.unidad.toLowerCase())) throw new Error("Ya existe ese artículo con esa unidad"); }
+    if (t === "movimientos_inventario") { o.fecha = r.fecha || hoy(); if (o.tipo === "salida" && +o.cantidad > stockOf(o.item_id)) throw new Error(`Stock insuficiente: disponible ${stockOf(o.item_id)}, solicitado ${o.cantidad}`); }
+    if (t === "movimientos_tesoreria") o.fecha = r.fecha || hoy();
+    return o; };
+  function q(t) {
+    let op = "select", payload = null, filters = [], ord = [], lim = null, head = false, one = null;
+    const b = {
+      select(c, o) { if (o && o.head) head = true; return b; },
+      insert(p) { op = "insert"; payload = p; return b; }, update(p) { op = "update"; payload = p; return b; }, delete() { op = "delete"; return b; },
+      eq(k, v) { filters.push(r => r[k] === v); return b; }, gte(k, v) { filters.push(r => r[k] >= v); return b; }, lte(k, v) { filters.push(r => r[k] <= v); return b; },
+      order(k, o) { ord.push([k, o && o.ascending === false ? -1 : 1]); return b; }, limit(n) { lim = n; return b; },
+      single() { one = "single"; return b; }, maybeSingle() { one = "maybe"; return b; },
+      then(res, rej) { return Promise.resolve().then(exec).then(res, rej); } };
+    function exec() {
+      try {
+        let rows;
+        if (op === "insert") { rows = (Array.isArray(payload) ? payload : [payload]).map(r => nuevo(t, r)); DB[t].push(...rows); }
+        else if (op === "update") { rows = DB[t].filter(r => filters.every(f => f(r))); rows.forEach(r => Object.assign(r, payload)); }
+        else if (op === "delete") { rows = DB[t].filter(r => filters.every(f => f(r))); const ids = rows.map(r => r.id); DB[t] = DB[t].filter(r => !ids.includes(r.id)); if (t === "donaciones") DB.donacion_items = DB.donacion_items.filter(i => !ids.includes(i.donacion_id)); rows = []; }
+        else { rows = base(t).filter(r => filters.every(f => f(r))).map(r => embed(t, r)); }
+        if (op !== "select") save();
+        ord.length && rows.sort((a, c) => { for (const [k, d] of ord) { if (a[k] > c[k]) return d; if (a[k] < c[k]) return -d; } return 0; });
+        if (lim) rows = rows.slice(0, lim);
+        if (head) return { data: null, count: rows.length, error: null };
+        if (one === "single") return rows[0] ? { data: rows[0], error: null } : { data: null, error: new Error("No encontrado") };
+        if (one === "maybe") return { data: rows[0] || null, error: null };
+        return { data: rows, count: rows.length, error: null };
+      } catch (e) { return { data: null, error: e }; }
+    }
+    return b;
+  }
+  const rpc = async (fn, a) => {
+    try {
+      const d = DB.donaciones.find(x => x.id === a.p_id); if (!d) throw new Error("Donación no encontrada"); if (d.estado !== "pendiente") throw new Error("Esta donación ya fue revisada");
+      if (fn === "rechazar_donacion") { Object.assign(d, { estado: "rechazada", revisado_por: me.id, revisado_at: new Date().toISOString(), motivo_rechazo: a.p_motivo }); }
+      else {
+        Object.assign(d, { estado: "confirmada", revisado_por: me.id, revisado_at: new Date().toISOString() });
+        if (d.tipo === "monetaria") DB.movimientos_tesoreria.push(nuevo("movimientos_tesoreria", { tipo: "ingreso", fecha: d.fecha, concepto: "Donación de " + d.donante_nombre, categoria: "Donación", monto: d.monto, metodo: d.metodo_pago, referencia: d.referencia, donacion_id: d.id, created_by: me.id }));
+        else DB.donacion_items.filter(i => i.donacion_id === d.id).forEach(it => {
+          let item = DB.items_inventario.find(i => i.nombre.toLowerCase() === it.nombre.toLowerCase() && i.unidad.toLowerCase() === it.unidad.toLowerCase());
+          if (!item) { item = nuevo("items_inventario", { nombre: it.nombre, categoria: it.categoria, unidad: it.unidad }); DB.items_inventario.push(item); }
+          DB.movimientos_inventario.push(nuevo("movimientos_inventario", { item_id: item.id, tipo: "entrada", cantidad: +it.cantidad, motivo: "Donación de " + d.donante_nombre, donacion_id: d.id, fecha: d.fecha, created_by: me.id }));
+        });
+      }
+      save(); return { error: null };
+    } catch (e) { return { error: e }; }
+  };
+  return { auth: { signOut: async () => {}, getSession: async () => ({ data: { session: null } }), onAuthStateChange() {} },
+    from: q, rpc, storage: { from: () => ({ upload: async () => ({ error: null }), createSignedUrl: async () => ({ data: null }) }) } };
+}
+
 const LOGO = window.MT_LOGO || "assets/logo.webp";
 const isAdmin = () => me && me.rol === "admin";
 
 /* ---------- Arranque ---------- */
 async function boot() {
+  if (LOCAL) { sb = localClient(); me = LOCAL_ME; shell(); route(); return; }
   if (!configurado || !window.supabase) return pantallaConfig();
   sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") { me = null; pantallaAuth(); } });
@@ -176,10 +248,10 @@ function shell() {
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><img src="${LOGO}" alt=""><div><b>FUNDACIÓN MT</b><span>Red de Apoyo</span></div></div>
       <nav class="nav" aria-label="Principal">${items.map(link).join("")}</nav>
-      <div class="me"><b>${esc(me.nombre)}</b><span class="small muted">${isAdmin() ? "Administrador" : "Colaborador"}</span><button class="btn sm ghost" id="out">${ic("out")}Salir</button></div></aside>
+      <div class="me"><b>${esc(me.nombre)}</b><span class="small muted">${isAdmin() ? "Administrador" : "Colaborador"}</span><button class="btn sm ghost" id="out">${ic("out")}${LOCAL ? "Borrar datos" : "Salir"}</button></div></aside>
     <main id="view" tabindex="-1"></main>
     <nav class="bottom" aria-label="Principal">${movil.map(link).join("")}</nav></div>`;
-  $("#out").onclick = () => sb.auth.signOut();
+  $("#out").onclick = () => { if (!LOCAL) return sb.auth.signOut(); if (confirm("¿Borrar TODOS los datos guardados en este navegador?")) { localStorage.removeItem("mt_local_v1"); location.reload(); } };
   actualizarBadge();
 }
 async function actualizarBadge() {
@@ -203,7 +275,8 @@ async function route() {
 }
 window.addEventListener("hashchange", route);
 const go = h => { if (location.hash === "#/" + h) route(); else location.hash = "#/" + h; };
-const top = () => `<div class="mtop"><img src="${LOGO}" alt=""><b>FUNDACIÓN MT</b><button class="btn sm ghost" onclick="document.getElementById('out')?.click()" aria-label="Salir">${ic("out")}</button></div>`;
+const aviso = () => LOCAL ? `<div class="note" role="note" style="margin-bottom:16px"><b>Modo sin usuario.</b> Los datos se guardan solo en este navegador (no en Supabase) y los comprobantes no se conservan.</div>` : "";
+const top = () => aviso() + `<div class="mtop"><img src="${LOGO}" alt=""><b>FUNDACIÓN MT</b><button class="btn sm ghost" onclick="document.getElementById('out')?.click()" aria-label="Salir">${ic("out")}</button></div>`;
 const head = (t, sub, actions = "") => `${top()}<div class="head"><div><h1>${t}</h1>${sub ? `<p>${sub}</p>` : ""}</div><div class="actions">${actions}</div></div>`;
 const empty = (msg) => `<div class="empty"><img src="${LOGO}" alt="">${msg}</div>`;
 
