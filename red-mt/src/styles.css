@@ -37,7 +37,9 @@
 
   --nav-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Espacio extra abajo (lo pone main.js en sitios con el sello de Netlify) */
+  --host-pad: 0px;
+  --safe-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--host-pad));
 
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }

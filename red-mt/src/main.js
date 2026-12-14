@@ -19,6 +19,14 @@ import { radioView } from './views/radioView.js';
 import { profileView } from './views/profileView.js';
 import { emailGateView } from './views/recovery.js';
 
+// El sello "Powered by Netlify" tapa la barra de abajo: dejamos un espacio libre para los botones.
+// VITE_RESERVE_BOTTOM (en px) lo cambia; 0 lo quita (por ejemplo, cuando apagues el sello en Netlify).
+{
+  const env = import.meta.env.VITE_RESERVE_BOTTOM;
+  const px = env !== undefined && env !== '' ? Number(env) : /\.netlify\.app$/.test(location.hostname) ? 56 : 0;
+  if (px > 0) document.documentElement.style.setProperty('--host-pad', `${px}px`);
+}
+
 const app = document.getElementById('app');
 
 const ctx = { user: null, profile: null, tab: 'alerts', servicesOn: false };
